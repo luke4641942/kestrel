@@ -728,6 +728,38 @@ from 2026-11-16) is the test that's left.
     idea on two coin sets, both too weak to tell: on this archive (from 2021-12), forced perp
     selling gives no bounce that ordinary falls don't. Note rejected (Luke, 2026-11-29).
 
+39. **Coins heavily used for their price earn less, not more, among large own-chain
+    coins: KILL (2026-11-29, note do-coins-heavily-used-for-their-price-earn-more,
+    `kestrel cross-study active-addresses`; a study, not a trial).** Cong, Karolyi, Tang and
+    Zhao (Management Science 2024) price crypto with a value factor: active addresses over
+    market cap. Our test, from the deep research's fourth lead: each month-end, ten coins
+    that run their own chain (BTC, ETH, BNB, LTC, NEO, ETC, ZEC, DASH, DOGE, XTZ) ranked on
+    30-day mean active addresses over market cap (Coin Metrics' free data), against the next
+    month's return, month-ends 2019-01 to 2025-09:
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Rank correlation with next month, Newey-West t above 2 | -0.081, t -1.78 | **Fail** |
+    | 2. Beyond the past year's return (Fama-MacBeth) | -0.060, t -1.07 (67 months) | **Fail** |
+    | 3. Top 3 long only after costs beat all coins, mean and 4 of 7 years | +6.35% a month against +7.60%; 0 of 7 years | **Fail** |
+    | 4. At least 60 months | 81 | Pass |
+
+    By the note's rule this is KILL. The sign is the wrong way in five of seven years
+    (2023 -0.41), and without BNB and NEO it is -0.14 with t -2.82: among these coins, more
+    use for the price went with *lower* returns, the reverse of the paper's long-short
+    result across thousands of coins. That is a pattern found by looking, so it is never a
+    finding in its own right, and trading it would mean holding the least-used coins. The
+    top 3 were rarely BTC or ETH (2 of 81 months): high usage for the price picked older
+    chains, DASH (79 months), LTC (58), ZEC (56), ETC (25) and DOGE (22), which lagged. Deciding nothing: bottom 3 +5.60% a month; in the 34 months BTC fell the top 3
+    lost -12.67% against BTC's -11.12% (correlation +0.51), so it offered no shelter;
+    the value a day older (known D+2) gives the same answer (-0.085, t -1.84). Coverage was
+    thinner than the coverage check counted, which read only each series' start: Coin
+    Metrics' free BNB series ends 2019-04-22 and XTZ's 2022-04-29, so most months held 8 or
+    9 coins (6 to 9; every month qualified by the note's rule, which takes a coin only
+    when its data is there). One XTZ day was missing, not filled. Returns ran to each
+    month's last close rather than the next month's first open (the same instant), so the
+    final month never read the holdout's first bar.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched

@@ -902,18 +902,38 @@ def cross_study(
 ) -> None:
     """Does a coin's funding or taker flow predict its next week against the other coins,
     beyond its past week and size? Exploration-half coins plus BTC, ETH and SOL (never the
-    locked confirmation half), Sunday closes, before the holdout."""
-    implementations = {"funding": "study:funding-cross-section", "taker-flow": "study:taker-flow"}
+    locked confirmation half), Sunday closes, before the holdout. ``active-addresses``: do
+    coins with more on-chain use for their price earn more next month (ten own-chain coins)?"""
+    implementations = {
+        "funding": "study:funding-cross-section",
+        "taker-flow": "study:taker-flow",
+        "active-addresses": "study:active-addresses",
+    }
     store = ResearchStore(research_dir)
     try:
         if signal not in implementations:
-            raise ValueError("signal must be funding or taker-flow")
+            raise ValueError("signal must be funding, taker-flow or active-addresses")
         s, note = store.require_testable(research)
         if note.implementation != implementations[signal]:
             raise ValueError(
                 f"{research} names {note.implementation}, not {implementations[signal]}"
             )
         cfg = load_config(config)
+        if signal == "active-addresses":
+            from kestrel.data.coinmetrics import CoinMetricsError
+            from kestrel.studies import active_addresses as aa
+
+            try:
+                held, fee, missing = _address_coins(cfg, data_dir)
+            except CoinMetricsError as e:
+                raise ValueError(str(e)) from None
+            found = aa.run(held, fee, missing)
+            report = aa.format_result(found, held, fee, aa.run(held, fee, lag=1))
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            saved = aa.save(found, s.slug, report, data_dir, _commit())
+            typer.echo(f"Saved: {saved}")
+            return
         if cfg.split is None:
             raise ValueError("no exploration split; the study's universe is its exploration half")
         coins = sorted(cfg.split.exploration | SEARCHED)
@@ -929,6 +949,52 @@ def cross_study(
         raise typer.Exit(code=1) from None
     store.mark_backtested(s.slug, note.version)
     typer.echo(format_cross_study(result))
+
+
+def _address_coins(cfg: Config, data_dir: Path) -> tuple[dict[str, Any], float, dict[str, int]]:
+    """The active-addresses study's ten coins: Coin Metrics days and Binance bars before the
+    holdout, and each day's half-spread as known at its open (the band at the day before's
+    close). Refuses a coin in the locked half."""
+    from kestrel.backtest.spread import with_half_spread
+    from kestrel.data import coinmetrics
+    from kestrel.studies import active_addresses as aa
+
+    holdout = cfg.backtest.holdout_start
+    locked = set(cfg.split.confirmation) if cfg.split else set()
+    tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+    chain = coinmetrics.load(data_dir).filter(pl.col("date") < holdout.date())
+    store = ParquetStore(data_dir)
+    coins: dict[str, Any] = {}
+    for name in aa.COINS:
+        symbol = f"{name}USDT"
+        if symbol in locked:
+            raise ValueError(f"{symbol} is in the locked half; the study never reads it")
+        part = chain.filter(pl.col("asset") == name.lower())
+        bars = store.read(symbol, Interval.D1, None, holdout).sort("open_time")
+        if part.height == 0 or bars.height == 0:
+            raise ValueError(f"no data for {name}: run kestrel ingest-coinmetrics and ingest")
+        days = [t.date() for t in bars["open_time"].to_list()]
+        if symbol in cfg.instruments:
+            known = [float(cfg.costs.half_spread_bps) / 1e4] * bars.height
+        else:
+            banded = with_half_spread(
+                bars.select("quote_volume").with_columns(_c=pl.lit(0)),
+                cfg.universe.volume_window_days, tiers, ["_c"],
+            )  # fmt: skip
+            widest = max(b for _, b in tiers)
+            at_close = [float(h) if h is not None else widest for h in banded["half_spread"]]
+            known = [widest, *at_close[:-1]]  # a day's open knows the day before's close
+        coins[name] = aa.Coin(
+            addresses={d: float(v) for d, v in part.select("date", "active_addresses")
+                       .drop_nulls().iter_rows()},
+            market_cap={d: float(v) for d, v in part.select("date", "market_cap")
+                        .drop_nulls().iter_rows()},
+            opens=dict(zip(days, map(float, bars["open"]), strict=True)),
+            closes=dict(zip(days, map(float, bars["close"]), strict=True)),
+            half_spread=dict(zip(days, known, strict=True)),
+        )  # fmt: skip
+    missing = coinmetrics.gaps(chain)
+    return coins, float(cfg.costs.taker_fee_bps) / 1e4, {k.upper(): v for k, v in missing.items()}
 
 
 @app.command("anchor-study")
@@ -1212,6 +1278,34 @@ def ingest_stablecoins(data_dir: DataDir = Path("data")) -> None:
         f"{frame.height} days of stablecoin supply, {first} to {last}"
         + (f"; {len(missing)} missing days (not filled)" if missing else "")
     )
+
+
+@app.command("ingest-coinmetrics")
+def ingest_coinmetrics(
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """Download daily active addresses and market cap from Coin Metrics' free API for the
+    active-addresses study's ten coins, 2018-01 to the day before the holdout."""
+    from kestrel.data import coinmetrics
+    from kestrel.studies import active_addresses as aa
+
+    try:
+        cfg = load_config(config)
+        end = cfg.backtest.holdout_start.date() - timedelta(days=1)
+        with httpx.Client(timeout=60) as http:
+            frame = coinmetrics.fetch(http, aa.COINS, date(2018, 1, 1), end)
+    except (ConfigError, httpx.HTTPError, coinmetrics.CoinMetricsError) as e:
+        typer.echo(f"coinmetrics: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    coinmetrics.save(frame, data_dir)
+    for asset, missing in sorted(coinmetrics.gaps(frame).items()):
+        part = frame.filter(pl.col("asset") == asset)
+        first, last = part["date"].min(), part["date"].max()
+        typer.echo(f"{asset}: {part.height} days, {first!s} to {last!s}"
+                   + (f"; {missing} missing (not filled)" if missing else ""))  # fmt: skip
 
 
 @app.command("ingest-delistings")
