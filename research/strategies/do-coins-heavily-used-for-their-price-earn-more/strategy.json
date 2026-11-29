@@ -1,0 +1,28 @@
+{
+  "slug": "do-coins-heavily-used-for-their-price-earn-more",
+  "name": "Do coins heavily used for their price earn more (active addresses)",
+  "created_at": "2026-11-29T11:37:11.985586+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-11-29T11:37:11.985586+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-11-29T12:02:54.296531+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-11-29T12:07:43.384954+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-11-29T12:10:31.360999+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-11-29): rank correlation -0.081 (Newey-West t -1.78), Fama-MacBeth -0.060 (t -1.07), top 3 +6.35% a month against +7.60% for all coins and 0 of 7 years; the wrong sign; findings 39."
+    }
+  ]
+}

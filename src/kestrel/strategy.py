@@ -46,6 +46,7 @@ from kestrel.strategies.crash_rebound import CrashRebound
 from kestrel.strategies.eth_btc import BtcEthHalf, EthBtcValue
 from kestrel.strategies.funding import FundingHold, FundingTrend
 from kestrel.strategies.levels import LevelBreakout, LevelRetest
+from kestrel.strategies.low_vol import LowVolBasket
 from kestrel.strategies.momentum import CrossSectionalMomentum
 from kestrel.strategies.monthly_rotation import (
     BtcGoldRotation,
@@ -654,6 +655,23 @@ STRATEGIES: dict[str, StrategySpec] = {
                 Param("min_volume_musd", 20, 1, 500, "Median daily volume needed, in million USDT"),
             ),
             universe=True,
+        ),
+        StrategySpec(
+            "low-vol-3",
+            "research",
+            "Each month's last close, hold the hold_n calmest (vol_days volatility) of the "
+            "basket_n most-traded coins equally; wrapped and staked copies never ranked. "
+            "Research: runs only through its frozen note.",
+            LowVolBasket,
+            (
+                Param("hold_n", 3, 1, 10, "Coins held, equally"),
+                Param("basket_n", 20, 3, 50, "Most-traded coins it chooses from"),
+                Param("vol_days", 60, 10, 365, "Days of returns in each coin's volatility"),
+                Param("min_history_days", 180, 30, 730, "Unbroken history a coin needs"),
+                Param("min_volume_musd", 20, 1, 500, "Median daily volume needed, in million USDT"),
+            ),
+            universe=True,
+            warmup=_lookback("min_history_days", "vol_days"),
         ),
         StrategySpec(
             "large-basket",

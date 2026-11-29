@@ -22,6 +22,8 @@ from datetime import timedelta
 import polars as pl
 
 VOLUME_DAYS = 30
+SUNDAY = pl.col("open_time").dt.weekday() == 7
+MONTH_END = (pl.col("open_time") + pl.duration(days=1)).dt.day() == 1
 BY = ["symbol", "history"]
 DECISIONS: dict[str, pl.DataType] = {
     "open_time": pl.Datetime("us", "UTC"),
@@ -42,9 +44,11 @@ def weekly_basket(
     min_history_days: int,
     min_volume_musd: int,
     columns: dict[str, pl.Expr] | None = None,
+    on: pl.Expr | None = None,
 ) -> pl.DataFrame:
     """Each Sunday's basket: open_time, symbol, history, plus ``columns`` (expressions
-    computed per coin history over all its bars, so lookbacks see the days before)."""
+    computed per coin history over all its bars, so lookbacks see the days before).
+    ``on``: which closes decide instead of Sundays (``MONTH_END``: each month's last)."""
     with_cols = panel.with_columns(
         _age=pl.int_range(1, pl.len() + 1).over(BY),
         _volume=pl.col("quote_volume")
@@ -54,7 +58,7 @@ def weekly_basket(
     )
     return (
         with_cols.filter(
-            (pl.col("open_time").dt.weekday() == 7)
+            (SUNDAY if on is None else on)
             & (pl.col("_age") >= min_history_days)
             & (pl.col("_volume") >= min_volume_musd * 1e6)
         )
@@ -65,11 +69,13 @@ def weekly_basket(
     )
 
 
-def as_decisions(panel: pl.DataFrame, chosen: pl.DataFrame) -> pl.DataFrame:
+def as_decisions(
+    panel: pl.DataFrame, chosen: pl.DataFrame, on: pl.Expr | None = None
+) -> pl.DataFrame:
     """Chosen (open_time, symbol, weight) rows with weight > 0, plus a null-symbol row for
-    every Sunday that holds nothing: each Sunday is a decision."""
+    every Sunday (or ``on`` close) that holds nothing: each is a decision."""
     held = chosen.filter(pl.col("weight") > 0).select(list(DECISIONS))
-    sundays = panel.filter(pl.col("open_time").dt.weekday() == 7).select("open_time").unique()
+    sundays = panel.filter(SUNDAY if on is None else on).select("open_time").unique()
     idle = sundays.join(held, on="open_time", how="anti").select(
         "open_time", symbol=pl.lit(None, pl.Utf8), weight=pl.lit(0.0)
     )

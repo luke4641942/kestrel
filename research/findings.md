@@ -758,7 +758,7 @@ from 2026-11-16) is the test that's left.
     9 coins (6 to 9; every month qualified by the note's rule, which takes a coin only
     when its data is there). One XTZ day was missing, not filled. Returns ran to each
     month's last close rather than the next month's first open (the same instant), so the
-    final month never read the holdout's first bar.
+    final month never read the holdout's first bar. Note rejected (Luke, 2026-11-29).
 
 ## The holdout year (2025-11 to 2026-10)
 
