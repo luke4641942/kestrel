@@ -699,7 +699,7 @@ from 2026-11-16) is the test that's left.
     other outside-data signals here (attention, Coinbase premium, variance premium, net
     liquidity, funding), public sentiment arrives with the price, not ahead of it. The
     GDELT download ran on a 20-minute schedule from 2026-11-23 to 2026-11-26 (GDELT throttles
-    this address) and was stopped before the run.
+    this address) and was stopped before the run. Note rejected (Luke, 2026-11-29).
 
 38. **Findings 32's lead doesn't hold on new coins: market-wide flushes bounce no more
     than ordinary falls, and no more than flushes on a coin alone: KILL (2026-11-28, note

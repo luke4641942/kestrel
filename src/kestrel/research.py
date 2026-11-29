@@ -326,6 +326,8 @@ STUDIES = {
     "study:oi-flush": "kestrel event-study oi-flush",
     "study:oi-flush-market": "kestrel event-study oi-flush-market",
     "study:fomc-dollar": "kestrel fx-study fomc-dollar",
+    # Value from on-chain use (2026-11-29, deep research #4): drafted before its code exists.
+    "study:active-addresses": "kestrel cross-study active-addresses",
     # Hypothetical shorting (Luke, 2026-11-16): a pass is recorded as needs-shorting.
     "study:short-btc-regime-trend": "kestrel short-study btc-regime-trend",
     "study:short-btc-rotation": "kestrel short-study btc-rotation",
