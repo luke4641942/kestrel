@@ -1,0 +1,28 @@
+{
+  "slug": "do-the-calmest-large-coins-beat-the-rest",
+  "name": "Do the calmest large coins beat the rest",
+  "created_at": "2026-11-29T12:13:23.893931+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-11-29T12:13:23.893931+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-11-29T12:15:20.655748+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-11-29T12:15:49.542200+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-11-29T12:21:29.876945+00:00",
+      "reason": "Fails the scorecard by its frozen rule (Luke, 2026-11-29): Sharpe 0.83 against 0.84 for BTC at the same exposure; luck 0%; walk-forward 3 of 11; 2-year starts 39%; drawdown -75%; neighbours 68%; behind BTC/ETH half each in 70% of 2-year starts. It held BTC at every month-end, BNB and ETH at 68 of 93; findings 40."
+    }
+  ]
+}
