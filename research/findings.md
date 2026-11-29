@@ -726,7 +726,7 @@ from 2026-11-16) is the test that's left.
     falls, on other coins); trend-vol-target on the same coin was in cash on 42% of these
     days; 2,617 coin-days had no open interest and were skipped, not filled. Two runs of one
     idea on two coin sets, both too weak to tell: on this archive (from 2021-12), forced perp
-    selling gives no bounce that ordinary falls don't.
+    selling gives no bounce that ordinary falls don't. Note rejected (Luke, 2026-11-29).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -863,7 +863,7 @@ from this table and one change; each mode of a family may be revived once.
 
 | Family | Notes, trials | How each member failed |
 |---|---|---|
-| Reversals and dips | 7 notes, 131 trials | *Below holding at the same exposure:* drop-reversal, fear-greed, rsi-dip, bollinger-pullback. *No edge before costs:* pivot-reversal; monday-pullback (the effect it needed wasn't in the data; never run). *Too weak to tell:* structure-pullback (+0.06R a trade, 63%). Related, outside the family's notes: forced-selling falls (study, too weak to tell, findings 32) and crash-rebound (exploration graduate, failed out of sample on the confirmation half). |
+| Reversals and dips | 7 notes, 131 trials | *Below holding at the same exposure:* drop-reversal, fear-greed, rsi-dip, bollinger-pullback. *No edge before costs:* pivot-reversal; monday-pullback (the effect it needed wasn't in the data; never run). *Too weak to tell:* structure-pullback (+0.06R a trade, 63%). Related, outside the family's notes: forced-selling falls (study, too weak to tell, findings 32; on 126 unseen coins its market-wide split reversed, findings 38) and crash-rebound (exploration graduate, failed out of sample on the confirmation half). |
 | Chart patterns and levels | 7 notes, 39 trials | *Too weak to tell:* wedge-breakout (+0.17R, 86% against 90% needed), trendline-bounce (83%). *No edge before costs* (entries no better than random with the same stops and targets): pattern-macd, set-and-forget. *Lost after costs, gross not recorded* (so not revivable as "eaten by costs"): level-retest, trendline-breakout. *Below holding at the same exposure:* tori-trendline, set-and-forget. |
 | Breakouts | 3 notes, 142 trials | *Below holding at the same exposure:* channel-breakout (Sharpe under half of holding, failed walk-forward), squeeze-breakout (also 16-22 trades), basket-breakout (also drawdowns of -62% and -77%, over the limit). |
 | Minute-chart methods | 2 notes, 6 trials | *No edge before costs:* order-flow (ETH and SOL 5m, negative before costs). *Edge eaten by costs:* choch-fvg (about +0.04R a trade before costs against 0.59R of costs). |

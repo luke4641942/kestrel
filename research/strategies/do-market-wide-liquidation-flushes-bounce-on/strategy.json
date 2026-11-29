@@ -1,0 +1,28 @@
+{
+  "slug": "do-market-wide-liquidation-flushes-bounce-on",
+  "name": "Do market-wide liquidation flushes bounce on coins never tested",
+  "created_at": "2026-11-27T06:19:46.319768+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-11-27T06:19:46.319768+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-11-27T06:20:50.042148+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-11-28T07:10:39.460004+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-11-29T11:30:54.955973+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-11-29): market-wide flushes +1.52% over matched falls, 95% interval by date [-0.95%, +3.88%], so test 1 fails; below coin-alone flushes (+1.96%), so test 2 fails; random days and dates pass; findings 38."
+    }
+  ]
+}
