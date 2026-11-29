@@ -760,6 +760,41 @@ from 2026-11-16) is the test that's left.
     month's last close rather than the next month's first open (the same instant), so the
     final month never read the holdout's first bar. Note rejected (Luke, 2026-11-29).
 
+40. **The calmest large coins beat the basket and roughly match BTC, because they mostly
+    are BTC, ETH and BNB: fails the scorecard (2026-11-29, note
+    do-the-calmest-large-coins-beat-the-rest, strategy low-vol-3; 30 trials).** The
+    low-risk anomaly (Kaya and Mostowfi, Finance Research Letters 2022, unchecked): each
+    month's last close, of the 20 most-traded coins (wrapped and staked copies excluded),
+    hold the 3 with the lowest 60-day volatility equally. UNIVERSE 1d, 2018-01 to 2025-10,
+    330 USDT: +1,195%, Sharpe 0.83, drawdown -75%, 189 trades, 96% invested.
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Edge: against the same 20 coins held equally (the note's test 1) | 0.83 against 0.25 | Pass |
+    | 1. Edge: against BTC at the same exposure (the scorecard's grading) | 0.83 against 0.84 | **Fail** |
+    | 2. Luck | deflated Sharpe 0% (914 trials) | **Fail** |
+    | 3. Walk-forward | 3 of 11 windows beat holding | **Fail** |
+    | 4. 2-year starts | 39% beat holding | **Fail** |
+    | 5. Break-even cost | 1,319 bps against 24 | Pass |
+    | 6. Trades | 189 | Pass |
+    | 7. Drawdown at most 50% | -75% | **Fail** |
+    | 8. Neighbours pass test 1 | 68% of 19 (80% needed) | **Fail** |
+    | A. Against BTC and ETH half each, same days | 0.83 against 0.78 | Pass |
+    | B. Ahead of BTC and ETH half each in 2-year starts | 30% of 69 | **Fail** |
+
+    By the note's rule this fails: every test was needed. It is the trap the note named:
+    BTC was held at all 93 month-ends, BNB and ETH at 68 each, LTC at 25, and BTC and ETH
+    together averaged 58% of the book (both held at 73% of month-ends, under the note's
+    80% line for calling it "large caps", but the result reads that way). Beating the top-20
+    basket is beating altcoins, not finding an edge: the basket itself returned -29%. Its
+    settings form a plateau (Sharpe 0.70 to 0.92 across 19 neighbours), and the walk-forward's
+    out-of-sample Sharpe held (1.11), but it is the plateau of holding the largest coins.
+    Deciding nothing: correlation 0.87 with BTC, 0.87 on BTC's bad days too, where the
+    pursued strategies are 0.10 to 0.16, so it adds no shelter (-10.7% in BTC's 46 falling
+    months against BTC's -11.9%); no held coin had a 60-day volatility under 20% a year (no
+    missed peg). The controls (large-basket top 20, btc-eth-half) are saved runs, not trials.
+    The crypto pool is 914 trials, luck bar Sharpe 2.26 (forex 2: 916 across pools).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
