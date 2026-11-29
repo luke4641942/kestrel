@@ -96,6 +96,12 @@ export const FAMILIES: Family[] = [
     strategies: ["fx:carry"],
   },
   {
+    key: "low-risk",
+    name: "Low risk",
+    what: "Hold the calmest coins, on the bet that lottery-seekers overpay for the wild ones.",
+    strategies: ["low-vol-3"],
+  },
+  {
     key: "holding",
     name: "Risk-managed holding",
     what: "Always in the market, sized down when it is volatile.",

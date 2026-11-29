@@ -161,6 +161,15 @@ reason = "Earned less than the market at the same exposure on both coins. On BTC
 evidence = ["volatility-managed-holding-btc-eth-daily"]
 
 [[decision]]
+strategy = "low-vol-3"
+name = "The calmest large coins"
+market = "Top 20 coins by volume, 1d"
+decision = "drop"
+decided = 2026-11-29
+reason = "Sharpe 0.83 against 0.84 for BTC at the same exposure, -75% drawdown, luck 0%, walk-forward 3 of 11: the calmest of the large coins were BTC (every month-end), ETH and BNB, so it beat the top-20 basket (0.25) only by avoiding altcoins (findings 40)."
+evidence = ["do-the-calmest-large-coins-beat-the-rest"]
+
+[[decision]]
 strategy = "high-anchor"
 name = "Nearness to the 52-week high"
 market = "Top 20 coins by volume, 1d"
