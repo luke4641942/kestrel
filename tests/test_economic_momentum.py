@@ -50,11 +50,11 @@ def test_fetch_reports_empty_editions_and_refuses_duplicates() -> None:
         return httpx.Response(200, text=csv_rows(rows))
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    frame, empty = oecd.fetch(http, ["200601", "200602"], sleep=lambda _: None)
+    frame, empty = oecd.fetch(http, ["200601", "200602"], sleep=lambda _: None, batch_size=1)
     assert empty == ["200601"]
     assert frame["edition"].to_list() == ["200602"]
     with pytest.raises(oecd.RevisionsError, match="duplicate"):
-        oecd.fetch(http, ["200603"], sleep=lambda _: None)
+        oecd.fetch(http, ["200603"], sleep=lambda _: None, batch_size=1)
 
     def other(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text=csv_rows([("USA", "M", "CP", "IX", "_T", "199901",
@@ -63,6 +63,30 @@ def test_fetch_reports_empty_editions_and_refuses_duplicates() -> None:
     with pytest.raises(oecd.RevisionsError, match="another edition"):
         oecd.fetch(httpx.Client(transport=httpx.MockTransport(other)), ["200602"],
                    sleep=lambda _: None)  # fmt: skip
+
+
+def test_fetch_batches_editions_and_waits_out_the_rate_limit() -> None:
+    calls: list[str] = []
+    waits: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"Retry-After": "7"})
+        editions = str(request.url).split("...")[1].split("?")[0].split("+")
+        rows = [("USA", "M", "CP", "IX", "_T", e, "2005-11", 100.0) for e in editions
+                if e != "200602"]  # fmt: skip
+        return httpx.Response(200, text=csv_rows(rows))
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    frame, empty = oecd.fetch(http, ["200601", "200602", "200603"], sleep=waits.append,
+                              batch_size=2)  # fmt: skip
+    assert len(calls) == 3  # a 429, then two batches
+    assert "200601+200602" in calls[1]
+    assert "startPeriod=2003-01" in calls[1]
+    assert waits[0] == 7
+    assert empty == ["200602"]
+    assert sorted(frame["edition"].to_list()) == ["200601", "200603"]
 
 
 def test_editions_run_month_by_month() -> None:

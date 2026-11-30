@@ -12,7 +12,8 @@ construction, or ``C`` manufacturing) and the unemployment rate (``UNEMP``, perc
 labour force). The euro area is published under the code current at the time (EA18 to
 2015-01, EA19 to 2023-03, then EA20), so all three are downloaded and the study picks.
 
-Each edition is fetched with the three years of observations before it, which is all a
+Each edition is fetched with at least the three years of observations before it (12
+editions a request, waiting and retrying when rate-limited), which is all a
 12-month change of a year-on-year rate needs. Observations after 2022 are never stored:
 the forex holdout starts 2023-01-01 (the macro data isn't market data, but nothing after it
 is kept). Duplicate rows are an error, reported, never repaired; an edition the OECD has no
@@ -43,7 +44,12 @@ MEASURES = ("CP", "PRVM", "UNEMP")
 LAST_PERIOD = "2022-12"
 """No observation after the month before the forex holdout is stored."""
 YEARS_BEFORE = 3
-PAUSE_SECONDS = 1.0
+PAUSE_SECONDS = 5.0
+BATCH = 12
+"""Editions per request: the OECD rate-limits requests, not rows."""
+RETRIES = 4
+RATE_LIMIT_WAIT = 120.0
+"""Seconds to wait after a 429 without a Retry-After."""
 SCHEMA = {
     "edition": pl.String,
     "area": pl.String,
@@ -103,8 +109,28 @@ def parse(text: str) -> pl.DataFrame:
     return frame.filter(pl.Series(keep, dtype=pl.Boolean)) if keep else frame
 
 
-def url(edition: str) -> str:
-    return f"{API}{'+'.join(AREAS)}..{'+'.join(MEASURES)}...{edition}"
+def url(batch: Sequence[str]) -> str:
+    return f"{API}{'+'.join(AREAS)}..{'+'.join(MEASURES)}...{'+'.join(batch)}"
+
+
+def _get(
+    http: httpx.Client, batch: Sequence[str], sleep: Callable[[float], None]
+) -> httpx.Response:
+    """One request, waiting and retrying when the OECD answers 429 (its rate limit)."""
+    for attempt in range(RETRIES + 1):
+        response = http.get(
+            url(batch),
+            params={"startPeriod": f"{int(batch[0][:4]) - YEARS_BEFORE}-01"},
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/vnd.sdmx.data+csv; charset=utf-8",
+            },
+        )
+        if response.status_code != 429 or attempt == RETRIES:
+            return response
+        wait = response.headers.get("Retry-After", "")
+        sleep(float(wait) if wait.isdigit() else RATE_LIMIT_WAIT)
+    raise AssertionError("unreachable")
 
 
 def fetch(
@@ -112,35 +138,30 @@ def fetch(
     wanted: Sequence[str],
     sleep: Callable[[float], None] = time.sleep,
     progress: Callable[[str, int], None] | None = None,
+    batch_size: int = BATCH,
 ) -> tuple[pl.DataFrame, list[str]]:
-    """Every edition in ``wanted`` with its YEARS_BEFORE years of history; the editions the
-    OECD had no rows for."""
-    parts, empty = [], []
-    for i, edition in enumerate(wanted):
-        start = f"{int(edition[:4]) - YEARS_BEFORE}-01"
-        response = http.get(
-            url(edition),
-            params={"startPeriod": start},
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/vnd.sdmx.data+csv; charset=utf-8",
-            },
-        )
-        if response.status_code == 404:  # the OECD's "no results"
-            empty.append(edition)
-        else:
+    """Every edition in ``wanted`` with at least YEARS_BEFORE years of history, ``batch_size``
+    editions a request; the editions the OECD had no rows for."""
+    parts: list[pl.DataFrame] = []
+    empty: list[str] = []
+    batches = [list(wanted[i : i + batch_size]) for i in range(0, len(wanted), batch_size)]
+    done = 0
+    for i, batch in enumerate(batches):
+        response = _get(http, batch, sleep)
+        got: set[str] = set()
+        if response.status_code != 404:  # 404 is the OECD's "no results"
             response.raise_for_status()
             part = parse(response.text)
-            if part.is_empty():
-                empty.append(edition)
-            else:
-                bad = part.filter(pl.col("edition") != edition)
-                if not bad.is_empty():
-                    raise RevisionsError(f"edition {edition} served rows of another edition")
-                parts.append(part)
+            bad = part.filter(~pl.col("edition").is_in(batch))
+            if not bad.is_empty():
+                raise RevisionsError(f"editions {batch[0]}-{batch[-1]} served another edition")
+            got = set(part["edition"].to_list())
+            parts.append(part)
+        empty.extend(e for e in batch if e not in got)
+        done += len(batch)
         if progress is not None:
-            progress(edition, i + 1)
-        if i + 1 < len(wanted):
+            progress(batch[-1], done)
+        if i + 1 < len(batches):
             sleep(PAUSE_SECONDS)
     frame = pl.concat(parts) if parts else pl.DataFrame(schema=SCHEMA)
     duplicated = frame.filter(frame.select(KEY).is_duplicated())
