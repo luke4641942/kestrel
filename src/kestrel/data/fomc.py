@@ -1,8 +1,11 @@
-"""Scheduled FOMC statement days (for note does-the-dollar-fall-against-other-currencies-on).
+"""Scheduled FOMC statement days (for notes does-the-dollar-fall-against-other-currencies-on
+and do-crypto-prices-rise-into-fed-statements).
 
 ``fomc_statements.csv`` lists the last day of every scheduled FOMC meeting from 2006 to
-2022, the day its statement is released, read from the Federal Reserve's published
-calendars on 2026-11-26 (each row keeps the page's heading and URL, so it can be checked).
+2025-10, the day its statement is released, read from the Federal Reserve's published
+calendars (2006-2022 on 2026-11-26, 2023-2025 on 2026-11-30; each row keeps the page's
+heading and URL, so it can be checked). It stops before the crypto holdout (2025-11-01);
+the forex study reads only days before its own holdout (2023-01-01).
 Conference calls and meetings the Fed marks unscheduled are left out, and so is the
 March 2020 meeting it cancelled (replaced by two unscheduled ones): 8 a year, 7 in 2020.
 
