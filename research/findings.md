@@ -859,6 +859,38 @@ from 2026-11-16) is the test that's left.
     the paper's own definitions were never verified. The forex pool stays at 2 trials. Note
     rejected (Luke, 2026-11-30).
 
+43. **Shorting coins given Binance's Monitoring Tag: KILL, narrowly, on both tests
+    (2026-11-30, note shorting-coins-given-binance-s-monitoring-tag, `kestrel short-study
+    monitoring-tag`; hypothetical, a study, not a trial).** Binance tags projects it judges
+    to be deteriorating, and from then a user must pass a risk quiz to trade them. Our test,
+    from the delisting deep research: short each newly tagged coin's USDT-M perp from the
+    next UTC day's open for 30 days, at 2x with liquidations, funding and twice the costs;
+    the frozen note's events, built from Binance's announcement titles before any price was
+    read: 13 announcements, 97 coins, 2023-07 to 2025-07 (the note's text says 14
+    announcements; its own list has 13 dates, the 14th, WAN, having been excluded for
+    reaching the holdout). 38 coins could be shorted (49 had a perp in Binance's archive,
+    11 of those didn't trade on day 1):
+
+    | Test | Result | |
+    |---|---|---|
+    | 1. At least 10 announcements with a shorted coin | 13 | Pass |
+    | 2. Net at 2x above zero, P at least 90% | +9.5% an announcement, P 86.5% | **Fail** |
+    | 3. Tagged coins below volume-matched untagged coins (spot), P at least 90% | -6.2%, P 89.6% | **Fail** |
+
+    By the note's rule this is KILL. It is the closest call in the record: the direction is
+    the one predicted on both tests, and both bootstrap probabilities fell just under the
+    bar (the run's report rounds test 3's 89.6% to "90%"; the saved value is 0.8964). It
+    is also lumpy: one announcement (2025-04-03: BSW, FLM, PERP and others) lost 65.7% at
+    2x, through liquidations and -19.9% of funding paid by crowded shorts. Deciding nothing:
+    9 of 38 shorts liquidated at 2x (worst rise +294%), 5 at 1x; per coin the short made
+    +4.1% before funding and paid 4.0% in funding; at 1x +8.5%, as a 2:1 CFD at an assumed
+    5% financing +11.3%; without the launch batch +9.1% and a gap of -6.8%. Most of the
+    move came before a next-day entry: spot fell 12.0% on average on the announcement day
+    itself. And the tag is a strong warning: 33 of the shortable coins were later announced
+    for delisting before the holdout. For the long-only account that is the usable part: a
+    tagged coin is one to leave, which our strategies already do by holding large coins. 46
+    of 97 tagged coins had no perp at all, so a short was rarely available anyway.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -981,6 +1013,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
+| Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); awaiting Luke |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
