@@ -104,7 +104,9 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
       The dashboard's Trading page is read-only; every action is a CLI command. Running:
       trend-vol-target on BTC, ETH, SOL, btc-regime-trend on ETH, SOL, G1
       (btc-rotation-8, one basket account, rot-g1), and stablecoin-vol-hold on BTC, ETH (watch,
-      scs-btc and scs-eth), each its own testnet account.
+      scs-btc and scs-eth), and btc-regime-trend fully in on ETH, SOL (a forward test of the
+      ablation's no-vol-sizing variant, brf-eth and brf-sol, opened with `paper open --param`),
+      each its own testnet account.
 - [x] Public demo (2026-11-24): `kestrel demo-export` snapshots the API's reads
       (`kestrel.api.demo`: long series thinned for charts, refused if it holds a local path
       or a locally banned term) and `scripts/publish-demo.sh --push` publishes the dashboard,
