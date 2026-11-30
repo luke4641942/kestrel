@@ -330,6 +330,8 @@ STUDIES = {
     "study:active-addresses": "kestrel cross-study active-addresses",
     # Holding into Fed statements (2026-11-30, deep research #5): drafted before its code exists.
     "study:pre-fomc": "kestrel event-study pre-fomc",
+    # Economic momentum in forex (2026-11-30, forex deep research #1): drafted before its code.
+    "study:economic-momentum": "kestrel fx-study economic-momentum",
     # Hypothetical shorting (Luke, 2026-11-16): a pass is recorded as needs-shorting.
     "study:short-btc-regime-trend": "kestrel short-study btc-regime-trend",
     "study:short-btc-rotation": "kestrel short-study btc-rotation",
