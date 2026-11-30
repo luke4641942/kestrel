@@ -621,7 +621,7 @@ def _commit() -> str | None:
 
 @app.command("fx-study")
 def fx_study(
-    study: Annotated[str, typer.Argument(help="fomc-dollar.")],
+    study: Annotated[str, typer.Argument(help="fomc-dollar or economic-momentum.")],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
     config: Annotated[
@@ -636,7 +636,8 @@ def fx_study(
     from kestrel.studies import fomc_dollar
 
     notes = {
-        "fomc-dollar": ("does-the-dollar-fall-against-other-currencies-on", "study:fomc-dollar")
+        "fomc-dollar": ("does-the-dollar-fall-against-other-currencies-on", "study:fomc-dollar"),
+        "economic-momentum": ("does-economic-momentum-pick-currencies", "study:economic-momentum"),
     }
     if study not in notes:
         typer.echo(f"no forex study {study!r}; one of {', '.join(notes)}", err=True)
@@ -653,6 +654,12 @@ def fx_study(
         holdout = cfg.fx.holdout_start
         markup = float(cfg.fx.financing_markup_pct) / 100
         rates = Rates.load(data_dir)
+        if study == "economic-momentum":
+            report, saved = _economic_momentum(data_dir, slug, rates, markup, holdout)
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            typer.echo(f"Saved: {saved}")
+            return
         days = statement_days()
         found = {
             end: fomc_dollar.run_fomc(
@@ -666,6 +673,54 @@ def fx_study(
     store.mark_backtested(s.slug, note.version)
     typer.echo(fomc_dollar.format_fomc(found["ny"], found["utc"]))
     typer.echo(f"Saved: {fomc_dollar.save(found['ny'], found['utc'], data_dir)}")
+
+
+def _economic_momentum(
+    data_dir: Path, slug: str, rates: Any, markup: float, holdout: datetime
+) -> tuple[str, Path]:
+    """The economic-momentum study on both day ends, with the overlap correlations."""
+    from kestrel.data import fx
+    from kestrel.data import oecd_revisions as oecd
+    from kestrel.studies import economic_momentum as em
+
+    frame = oecd.load(data_dir)
+    revised_edition = max(frame["edition"].unique().to_list())
+    real, revised, notes = em.prepare_signals(frame, revised_edition)
+    since = datetime(2004, 12, 1, tzinfo=UTC)
+    inputs = {}
+    for end in ("ny", "utc"):
+        closes = {}
+        for pair, _ in em.PAIRS.values():
+            bars, _ = fx.trading_days(fx.load(data_dir, pair, end), end)
+            bars = bars.filter((pl.col("open_time") >= since) & (pl.col("open_time") < holdout))
+            closes[pair] = em.month_end_closes(bars, end)
+        market = em.Market(closes, rates, rates.known_rate, markup)
+        inputs[end] = em.Inputs(market, real, revised)
+    result = em.study(inputs["ny"], inputs["utc"])
+    result.notes = notes
+    for run_dir in sorted((data_dir / "fx" / "runs").glob("*/run.json")):
+        meta = json.loads(run_dir.read_text())
+        name = {"forex-trend-across-the-10-pairs": "forex trend",
+                "forex-carry-across-the-10-pairs": "forex carry"}.get(
+            (meta.get("research") or {}).get("slug", ""))  # fmt: skip
+        if name:
+            eq = pl.read_parquet(run_dir.parent / "equity.parquet")
+            result.overlap[name] = em.correlation(
+                result.ny, em.monthly_returns(eq["close_time"].to_list(), eq["equity"].to_list())
+            )
+    crypto = []
+    for run_json in (data_dir / "runs").glob("*/run.json"):
+        meta = json.loads(run_json.read_text())
+        if (meta.get("strategy") == "trend-vol-target" and meta.get("symbol") == "BTCUSDT"
+                and meta.get("start") == "2020-01"):  # fmt: skip
+            crypto.append((meta["created_at"], run_json.parent))
+    if crypto:
+        eq = pl.read_parquet(max(crypto)[1] / "equity.parquet")
+        result.overlap["trend-vol-target BTC (2020-22)"] = em.correlation(
+            result.ny, em.monthly_returns(eq["close_time"].to_list(), eq["equity"].to_list())
+        )
+    report = em.format_result(result)
+    return report, em.save(result, slug, report, data_dir, _commit())
 
 
 @app.command("event-study")
@@ -1342,6 +1397,38 @@ def ingest_coinmetrics(
         first, last = part["date"].min(), part["date"].max()
         typer.echo(f"{asset}: {part.height} days, {first!s} to {last!s}"
                    + (f"; {missing} missing (not filled)" if missing else ""))  # fmt: skip
+
+
+@app.command("ingest-oecd-revisions")
+def ingest_oecd_revisions(
+    data_dir: DataDir = Path("data"),
+    first: Annotated[str, typer.Option(help="First edition, YYYYMM.")] = "200512",
+    last: Annotated[str, typer.Option(help="Last edition, YYYYMM.")] = "202210",
+    revised: Annotated[
+        str, typer.Option(help="A later edition, for the revised-data comparison.")
+    ] = "202611",
+) -> None:
+    """Download the OECD's macro data as first published (CPI, industrial production,
+    unemployment) for the 8 forex economies: one edition a month, each with its three years
+    of history, nothing dated after 2022. For the economic-momentum study. About 10 minutes."""
+    from kestrel.data import oecd_revisions as oecd
+
+    wanted = [*oecd.editions(first, last), revised]
+
+    def progress(edition: str, done: int) -> None:
+        if done % 24 == 0 or done == len(wanted):
+            typer.echo(f"  {done}/{len(wanted)} editions (at {edition})")
+
+    try:
+        with httpx.Client(timeout=180) as http:
+            frame, empty = oecd.fetch(http, wanted, progress=progress)
+    except (httpx.HTTPError, oecd.RevisionsError) as e:
+        typer.echo(f"oecd: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    saved = oecd.save(frame, data_dir)
+    typer.echo(f"{frame.height} observations in {frame['edition'].n_unique()} editions: {saved}")
+    if empty:
+        typer.echo("Editions with no rows (not filled): " + ", ".join(empty))
 
 
 @app.command("ingest-delistings")
