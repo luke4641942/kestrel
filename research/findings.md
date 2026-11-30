@@ -821,7 +821,7 @@ from 2026-11-16) is the test that's left.
     +1.15%. It joins the Fed-day dollar study (findings 36): two markets, two Fed-calendar
     premia, each positive in point estimate, neither distinguishable from noise at our
     sample sizes. 4h bars for 2017-08 to 2019-12 were ingested for this note before it
-    was frozen (prices only).
+    was frozen (prices only). Note rejected (Luke, 2026-11-30).
 
 ## The holdout year (2025-11 to 2026-10)
 
