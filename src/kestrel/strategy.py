@@ -751,8 +751,9 @@ STRATEGIES: dict[str, StrategySpec] = {
             "btc-regime-ablation",
             "research",
             "btc-regime-trend with its BTC filter, coin trend and volatility sizing each "
-            "switchable (1 on, 0 off); all on is btc-regime-trend exactly. For the ablation "
-            "note only: runs only through its frozen note.",
+            "switchable (1 on, 0 off); all on is btc-regime-trend exactly. Runs only through "
+            "a frozen note: the ablation note, and the fully-in forward paper test "
+            "(vol_sizing 0, accounts brf-eth and brf-sol).",
             BtcRegimeAblation,
             (
                 Param("btc_days", 50, 20, 200, "BTC's moving average, days"),

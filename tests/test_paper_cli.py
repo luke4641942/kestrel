@@ -307,3 +307,29 @@ def test_a_stablecoin_account_refuses_when_the_supply_is_behind(
     ran = invoke(tmp_path, "run", "s", "--config", REPO_CONFIG)
     assert ran.exit_code == 1
     assert "not trading on missing inputs: stablecoins_up" in ran.output
+
+
+def test_a_setting_needs_a_note_and_is_recorded_in_the_terms(
+    tmp_path: Path, setup: FakeBinance
+) -> None:
+    from kestrel.research import SECTIONS, ResearchStore
+
+    plain = invoke(tmp_path, "open", "m", "--symbol", "BTCUSDT", "--strategy", "ma-trend",
+                   "--param", "fast=7")  # fmt: skip
+    assert plain.exit_code == 1
+    assert "--param needs --research" in plain.output
+    notes = ResearchStore(tmp_path / "r")
+    slug = notes.create("Fully in").slug
+    notes.edit(slug, 1, dict.fromkeys(SECTIONS, "x"), "btc-regime-ablation")
+    notes.freeze(slug, 1)
+    common = ["--symbol", "BTCUSDT", "--strategy", "btc-regime-ablation", "--research", slug,
+              "--research-dir", str(tmp_path / "r")]  # fmt: skip
+    bad = invoke(tmp_path, "open", "x", *common, "--param", "no_such=1")
+    assert bad.exit_code == 1
+    assert "no parameter" in bad.output
+    opened = invoke(tmp_path, "open", "f", *common, "--param", "vol_sizing=0")
+    assert opened.exit_code == 0, opened.output
+    terms = PaperAccount(tmp_path, "f").terms()
+    assert terms.params["vol_sizing"] == 0
+    assert terms.params["btc_filter"] == 1  # the rest at their defaults
+    assert terms.research == slug

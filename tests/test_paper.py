@@ -16,7 +16,7 @@ from kestrel.backtest.engine import BacktestResult, run_backtest
 from kestrel.data.schema import Interval
 from kestrel.execution.paper import PaperAccount, Terms, run
 from kestrel.execution.venue import SimVenue
-from kestrel.strategy import make_strategy
+from kestrel.strategy import make_strategy, resolve_params
 from tests.backtest.helpers import T0, bars, config
 
 D1 = Interval.D1
@@ -55,6 +55,8 @@ def backtest(frame, key: str = "ma-trend", params: dict[str, int] | None = None)
         ("ma-trend", {"fast": 5, "slow": 20}),
         ("trend-vol-target", {}),
         ("btc-regime-trend", {}),  # reads btc_close, a feature column
+        # A non-default setting, as an account opened with --param (brf-eth, brf-sol):
+        ("btc-regime-ablation", resolve_params("btc-regime-ablation", {"vol_sizing": 0})),
     ],
 )
 def test_a_day_by_day_replay_reproduces_the_backtest(

@@ -2656,14 +2656,22 @@ def paper_open(
     venue: Annotated[
         str, typer.Option(help="sim (simulated fills) or testnet (Binance Spot Testnet orders).")
     ] = "sim",
+    param: Annotated[
+        list[str] | None,
+        typer.Option(help="A setting the note fixes, as name=value; repeatable. Needs --research."),
+    ] = None,
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
 ) -> None:
     """Open a paper account. Its first decision is on the last bar closed now; the strategy
-    runs at the settings its note (or its defaults) fix, and the terms never change."""
+    runs at its defaults, or at the settings its note fixes (--param), recorded in the
+    account's terms, and the terms never change."""
     try:
         if venue not in ("sim", "testnet"):
             raise ValueError(f"--venue must be sim or testnet, not {venue!r}")
+        settings = _parse_params(param or [])
+        if settings and research is None:
+            raise ValueError("--param needs --research: a setting must come from a frozen note")
         key, link = run_target(ResearchStore(research_dir), strategy, research)
         if spec_for(key).universe and symbol.upper() != UNIVERSE:
             raise ValueError(f"{key} trades a basket: open it with --symbol {UNIVERSE}")
@@ -2674,7 +2682,8 @@ def paper_open(
             (now.timestamp() // step.total_seconds() - 1) * step.total_seconds(), UTC
         )
         terms = paper_trading.Terms(
-            name, key, symbol.upper(), interval, resolve_params(key, {}), Decimal(str(cash)), first,
+            name, key, symbol.upper(), interval, resolve_params(key, settings), Decimal(str(cash)),
+            first,
             link[0] if link else None, venue,  # type: ignore[arg-type]
         )  # fmt: skip
         paper_trading.PaperAccount.open(data_dir, terms)
