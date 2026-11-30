@@ -796,6 +796,33 @@ from 2026-11-16) is the test that's left.
     The crypto pool is 914 trials, luck bar Sharpe 2.26 (forex 2: 916 across pools). Note
     rejected and the strategy dropped (Luke, 2026-11-29).
 
+41. **Holding BTC into Fed statements earns no more than holding it at random times: KILL
+    (2026-11-30, note do-crypto-prices-rise-into-fed-statements, `kestrel event-study
+    pre-fomc`; a study, not a trial).** In US stocks much of 1994-2011's return came in the
+    day before FOMC statements (Lucca and Moench, Journal of Finance 2015), a drift that
+    faded after 2015. Our test, the deep research's fifth lead: buy BTC at the 4h open 48
+    hours before the bar holding each scheduled statement (14:00 New York) and sell at
+    that bar's close, after costs; 65 statements, 2017-09 to 2025-10 (dates from the Fed's
+    calendars, 2023-2025 added for this note):
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. BTC mean net per event, t above 2 | +0.66%, t +1.05 | **Fail** |
+    | 2. Beats random 52-hour holds (95th percentile) | +0.66% against +1.19% | **Fail** |
+    | 3. ETH mean net above zero | +1.24% | Pass |
+    | 4. At least 50 events | 65 | Pass |
+
+    By the note's rule this is KILL, the result it expected: 65 events at BTC's volatility
+    can't tell +0.66% from zero, and random 52-hour holds over the same years reach more.
+    Deciding nothing: before costs +0.83% an event, positive in 37 of 65; the run-up
+    (+0.56%) and the statement bar (+0.30%) both small; one year carries the mean (2020:
+    +7.23% over 7 statements, the rebound from March 2020), and five of nine years are
+    negative (2018 -1.98%, 2024 -1.16%, 2025 -0.20%); 2017-2019 -0.53% against 2020-2025
+    +1.15%. It joins the Fed-day dollar study (findings 36): two markets, two Fed-calendar
+    premia, each positive in point estimate, neither distinguishable from noise at our
+    sample sizes. 4h bars for 2017-08 to 2019-12 were ingested for this note before it
+    was frozen (prices only).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched

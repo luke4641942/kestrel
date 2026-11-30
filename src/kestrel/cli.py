@@ -670,7 +670,13 @@ def fx_study(
 
 @app.command("event-study")
 def event_study(
-    event: Annotated[str, typer.Argument(help="perp-listing, token-unlocks or coinbase-listing.")],
+    event: Annotated[
+        str,
+        typer.Argument(
+            help="perp-listing, token-unlocks, coinbase-listing, oi-flush, oi-flush-market "
+            "or pre-fomc."
+        ),
+    ],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
     config: Annotated[
@@ -697,6 +703,7 @@ def event_study(
         "do-market-wide-liquidation-flushes-bounce-on",
         "study:oi-flush-market",
     )
+    notes["pre-fomc"] = ("do-crypto-prices-rise-into-fed-statements", "study:pre-fomc")
     if event not in notes:
         typer.echo(f"no event study {event!r}; one of {', '.join(notes)}", err=True)
         raise typer.Exit(code=1)
@@ -718,6 +725,35 @@ def event_study(
             store.mark_backtested(s.slug, note.version)
             typer.echo(report)
             saved = oi_flush.save(found, slug, report, data_dir, _commit())
+            typer.echo(f"Saved: {saved}")
+            return
+        if event == "pre-fomc":
+            from kestrel.data.fomc import statement_days
+            from kestrel.studies import pre_fomc
+
+            pick: dict[str, Any] = {}
+            costs: dict[str, float] = {}
+            for coin in ("BTC", "ETH"):
+                symbol = f"{coin}USDT"
+                bars = ParquetStore(data_dir).read(symbol, Interval.H4, None, holdout)
+                if bars.is_empty():
+                    raise ValueError(f"no 4h bars for {symbol}; run kestrel ingest -i 4h")
+                times = bars["open_time"].to_list()
+                pick[coin] = pre_fomc.Bars(
+                    dict(zip(times, map(float, bars["open"]), strict=True)),
+                    dict(zip(times, map(float, bars["close"]), strict=True)),
+                )
+                half = (
+                    float(cfg.costs.half_spread_bps)
+                    if symbol in cfg.instruments
+                    else max(float(b) for _, b in cfg.universe.spread_tiers)
+                )
+                costs[coin] = 2 * (float(cfg.costs.taker_fee_bps) + half) / 1e4
+            found = pre_fomc.run(pick["BTC"], pick["ETH"], statement_days(), costs, holdout)
+            report = pre_fomc.format_result(found)
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            saved = pre_fomc.save(found, slug, report, data_dir, _commit())
             typer.echo(f"Saved: {saved}")
             return
         if event == "oi-flush-market":
