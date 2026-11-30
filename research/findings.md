@@ -856,7 +856,8 @@ from 2026-11-16) is the test that's left.
     OECD stopped it in 2021-06), Swiss production missing for 51 months; no month skipped.
     Either the paper's effect lives in its exact definitions, other countries or its earlier
     years, or it doesn't survive data as first published; this study can't say which, and
-    the paper's own definitions were never verified. The forex pool stays at 2 trials.
+    the paper's own definitions were never verified. The forex pool stays at 2 trials. Note
+    rejected (Luke, 2026-11-30).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -979,7 +980,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: US buying on Coinbase (USDT-adjusted premium above normal) | BTC, ETH 1d 2021-25 | Spread +0.67% a week, P 79%; +1.42% after falling weeks, -0.35% after rising ones (control fails) | KILL; rejected (Luke) |
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
-| Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); awaiting Luke |
+| Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
