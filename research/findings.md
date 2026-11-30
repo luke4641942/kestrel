@@ -889,7 +889,8 @@ from 2026-11-16) is the test that's left.
     itself. And the tag is a strong warning: 33 of the shortable coins were later announced
     for delisting before the holdout. For the long-only account that is the usable part: a
     tagged coin is one to leave, which our strategies already do by holding large coins. 46
-    of 97 tagged coins had no perp at all, so a short was rarely available anyway.
+    of 97 tagged coins had no perp at all, so a short was rarely available anyway. Note rejected
+    (Luke, 2026-11-30).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1013,7 +1014,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
-| Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); awaiting Luke |
+| Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
