@@ -823,6 +823,41 @@ from 2026-11-16) is the test that's left.
     sample sizes. 4h bars for 2017-08 to 2019-12 were ingested for this note before it
     was frozen (prices only). Note rejected (Luke, 2026-11-30).
 
+42. **Economic momentum doesn't pick currencies on data as first published: KILL
+    (2026-11-30, note does-economic-momentum-pick-currencies, `kestrel fx-study
+    economic-momentum`; a study, not a trial).** Dahlquist and Hasseltoft (Journal of
+    Financial Economics 2020) report a Sharpe of 0.70 for going long currencies whose
+    inflation and activity have been rising over the past year and short those where they
+    have been falling. Our test, the forex deep research's first lead: each month-end,
+    rank the 8 currencies on the 12-month change in CPI inflation, in industrial production
+    growth and (sign flipped) in unemployment, read only from the OECD's edition of the
+    month before (its "Short-term economic statistics revisions": the data as published at
+    the time, 204 editions ingested for this note); long the top 2, short the bottom 2 at
+    0.5 each, held a month through the USD pairs; 203 months, 2006-01 to 2022-12:
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Gross mean, Newey-West t at least 2 | -0.00% a month, t -0.01 | **Fail** |
+    | 2. Net of spreads and the 1% markup | -0.20% a month | **Fail** |
+    | 3. Alpha over carry and trend, t at least 2 | -0.03% a month, t -0.15 | **Fail** |
+    | 4. Positive in both halves | +0.01%, then -0.01% | **Fail** |
+    | 5. Tests 1 and 2 on 00:00 UTC days | gross -0.01% (t -0.03), net -0.19% | **Fail** |
+    | 6. Positive with each currency left out | 5 of 8 (without USD -0.08%, EUR -0.15%) | **Fail** |
+
+    By the note's rule this is KILL, and not a near miss: before costs it earned nothing
+    at all over 17 years (Sharpe -0.00), and after the markup on 1.73x average pair gross it
+    lost 2.3% a year. Deciding nothing: no component works alone (inflation +0.03% a month,
+    t +0.18; activity +0.12%, t +0.74; unemployment -0.10%, t -0.62); the same rule on today's
+    revised data does a little better (+0.14% a month, t +0.35), a small taste of the
+    revision leakage the note guarded against, but still nothing; without CHF over the
+    EUR/CHF floor +0.02%; in 2008-08 to 2008-12 -14.0% against -24.9% for the carry factor;
+    correlations with the forex trend and carry runs +0.04 and +0.08, with trend-vol-target
+    on BTC (2020-22) +0.16. Data reported: Japan's CPI missing for the last 4 decisions (the
+    OECD stopped it in 2021-06), Swiss production missing for 51 months; no month skipped.
+    Either the paper's effect lives in its exact definitions, other countries or its earlier
+    years, or it doesn't survive data as first published; this study can't say which, and
+    the paper's own definitions were never verified. The forex pool stays at 2 trials.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -944,6 +979,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: US buying on Coinbase (USDT-adjusted premium above normal) | BTC, ETH 1d 2021-25 | Spread +0.67% a week, P 79%; +1.42% after falling weeks, -0.35% after rising ones (control fails) | KILL; rejected (Luke) |
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
+| Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); awaiting Luke |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
