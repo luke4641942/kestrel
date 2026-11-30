@@ -886,7 +886,7 @@ def short_study(
         str,
         typer.Argument(
             help="btc-regime-trend, btc-rotation, trend-vol-target, long-short-momentum, "
-            "cash-and-carry or perp-listing."
+            "cash-and-carry, perp-listing or monitoring-tag."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -904,6 +904,9 @@ def short_study(
     from kestrel.validation.deflated import deflated_sharpe, trial_set
     from kestrel.validation.log import Look, Study, ValidationLog
 
+    if name == "monitoring-tag":
+        _tag_short(research_dir, data_dir, config)
+        return
     if name not in shorting.NOTES:
         typer.echo(f"no shorting study {name!r}; one of {', '.join(shorting.NOTES)}", err=True)
         raise typer.Exit(code=1)
@@ -977,6 +980,60 @@ def short_study(
     typer.echo(text)
     typer.echo(f"\nLogged {len(outcome.looks)} trial(s); the main pool now has {trials.count}.")
     typer.echo(f"Saved for the dashboard: {saved}")
+
+
+def _tag_short(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """Shorting the Monitoring Tag (hypothetical): a study, not a trial, so nothing is
+    logged to the trial pool. Needs kestrel ingest-tag-perps first."""
+    from kestrel.studies import tag_short
+
+    slug = "shorting-coins-given-binance-s-monitoring-tag"
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(slug)
+        if note.implementation != "study:short-monitoring-tag":
+            raise ValueError(f"{slug} names {note.implementation}, not study:short-monitoring-tag")
+        cfg = load_config(config)
+        holdout = cfg.backtest.holdout_start
+        tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+        perps = {}
+        for _, coins in tag_short.EVENTS:
+            for coin in coins:
+                got = tag_short.load_perp(data_dir, coin, holdout)
+                if got is not None:
+                    perps[coin] = got
+        spot = tag_short.load_spot(data_dir, holdout)
+        events = delistings.load(data_dir).filter(pl.col("announced_at") < holdout)
+        delisted: dict[str, list[date]] = {}
+        for coin, at in events.select("coin", "announced_at").iter_rows():
+            delisted.setdefault(coin, []).append(at.date())
+        result = tag_short.run(perps, spot, delisted, tiers, holdout.date())
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    report = tag_short.format_result(result)
+    typer.echo(report)
+    typer.echo(f"Saved: {tag_short.save(result, slug, report, data_dir, _commit())}")
+
+
+@app.command("ingest-tag-perps")
+def ingest_tag_perps(data_dir: DataDir = Path("data")) -> None:
+    """The perp daily bars and funding the Monitoring Tag short study needs, for each tagged
+    coin's window (from Binance's archive). Funding is merged into stored history."""
+    from kestrel.studies import tag_short
+
+    def show(coin: str, symbol: str) -> None:
+        typer.echo(f"  {coin}: {symbol}")
+
+    try:
+        with httpx.Client(timeout=60) as http:
+            found = tag_short.ingest_perps(data_dir, http, on_coin=show)
+    except httpx.HTTPError as e:
+        typer.echo(f"ingest-tag-perps: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    have = sum(v is not None for v in found.values())
+    typer.echo(f"{have} of {len(found)} tagged coins have a perp in the archive for their window")
 
 
 @app.command("cross-study")
