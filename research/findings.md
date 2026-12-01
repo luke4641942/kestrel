@@ -1,10 +1,10 @@
 # Findings
 
-Kestrel has written 114 pre-registered research notes, most tested on Binance spot data (918 counted
-crypto trials by 2026-12-01, luck bar Sharpe 2.26; 922 across all pools; plus an uncounted
+Kestrel has written 114 pre-registered research notes, most tested on Binance spot data (920 counted
+crypto trials by 2026-12-01, luck bar Sharpe 2.29; 924 across all pools; plus an uncounted
 exploration search). Nothing has passed the full scorecard: every survivor fails the luck
 test once every trial is counted. Three strategies are being paper-traded as the forward
-test (a one-page summary: [docs/research-summary.md](../docs/research-summary.md)):
+test, the second now on watch (a one-page summary: [docs/research-summary.md](../docs/research-summary.md)):
 
 - **Trend following with volatility targeting** on BTC, ETH and SOL. It beat holding each
   coin at the same exposure over 2020-25 and passed the one-off holdout year on all three,

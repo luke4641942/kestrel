@@ -92,7 +92,7 @@ SCORECARD: tuple[Test, ...] = (
         f"Bracket strategies: net expectancy per trade beats at least {RANDOM_BEAT_SHARE:.0%} "
         "of random-entry paths with the same stops, targets and sizing.",
         "A 4R win against a 1R loss looks good whatever picks the entry; only beating random "
-        "entries shows the entries matter. Added 2026-11-15 (Luke's YouTube spec).",
+        "entries shows the entries matter. Added 2026-11-15.",
     ),
 )
 

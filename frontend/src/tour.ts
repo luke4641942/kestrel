@@ -78,7 +78,7 @@ export const TOUR: TourStep[] = [
     route: "research",
     target: "exploration",
     title: "Explore, then confirm",
-    body: "The coins were split once, at random, before anyone looked. One half can be searched freely, and none of it counts. Graduates run once on the locked half under a test fixed in advance. One rule passed; one failed.",
+    body: "The coins were split once, at random, before anyone looked. One half can be searched freely, and none of it counts. Graduates run once on the locked half under a test fixed in advance. One rule passed and one failed, and the one that passed later failed a holdout year on ten coins nobody had looked at.",
   },
   {
     chapter: "Running it",

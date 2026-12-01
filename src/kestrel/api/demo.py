@@ -47,6 +47,25 @@ class DemoError(Exception):
     """The snapshot holds something that must never be published."""
 
 
+NOTIONALS = (
+    10, 33, 100, 330, 1_000, 3_300, 10_000, 33_000, 100_000, 330_000, 1_000_000, 3_300_000,
+    10_000_000,
+)  # fmt: skip
+"""Order sizes (USDT) the What-a-trade-costs page can show in the demo: as DEMO_NOTIONALS in
+frontend/src/demo.ts, which snaps the page's slider to them."""
+VOLUMES = (500_000_000, 120_000_000, 2_000_000)
+"""The bar volumes that page offers (VOLUMES in frontend/src/pages/Costs.tsx)."""
+PRICE = 60_000
+"""That page's example BTC price."""
+
+
+def keyed_file(path: str, params: dict[str, Any]) -> str:
+    """The file for a call keyed by its parameters (the cost quote and curve), sorted by
+    name: as demoFile in frontend/src/demo.ts."""
+    keys = "&".join(f"{k}={params[k]}" for k in sorted(params))
+    return file_for(f"{path}/{keys}")
+
+
 def file_for(path: str) -> str:
     """The file a call is stored in: the path, with anything but letters, digits, dot,
     dash, underscore and slash replaced by '_'. The dashboard's demo layer
@@ -104,6 +123,21 @@ def collect(client: TestClient) -> Snapshot:
         get(f"research/{note['slug']}")
     for account in lists["paper"] or []:
         get(f"paper/{account['name']}")
+    for volume in VOLUMES:
+        for side in ("buy", "sell"):
+            curve = {"price": PRICE, "bar_volume": volume, "side": side}
+            got = client.get("/api/costs/curve", params=curve)
+            if got.status_code == 200:
+                snap.files[keyed_file("costs/curve", curve)] = got.json()
+            else:
+                snap.missing.append(f"costs/curve {curve}")
+            for notional in NOTIONALS:
+                quote = {"notional": notional, **curve}
+                got = client.get("/api/costs/quote", params=quote)
+                if got.status_code == 200:
+                    snap.files[keyed_file("costs/quote", quote)] = got.json()
+                else:
+                    snap.missing.append(f"costs/quote {quote}")
     for regime in lists["regimes"] or []:
         get(f"regimes/{regime['symbol']}")
     for strategy in lists["strategies"] or []:

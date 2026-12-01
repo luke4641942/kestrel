@@ -6,9 +6,11 @@ were tried? It started with crypto (Binance spot, long only, a 330 USDT account)
 November 2026 added a second market: forex, long and short, through a retail CFD broker.
 
 **Short answer, as of 2026-12-01: not yet proven.** 114 pre-registered research notes and
-922 counted trials later (918 in crypto, 2 in its confirmation pool, 2 in forex), no
-strategy clears the luck test. Three crypto strategies survive every other test and are
-being paper-traded forward on Binance's Spot Testnet. All three forex studies so far
+924 counted trials later (920 in crypto, 2 in its confirmation pool, 2 in forex), no
+strategy clears the luck test. Two crypto strategies survive every other test and are
+being paper-traded forward on Binance's Spot Testnet; a third, found by an
+explore-then-confirm experiment, runs beside them on watch after failing a holdout year on
+ten untouched coins. All three forex studies so far
 failed. The detail behind every number here is in
 [research/findings.md](../research/findings.md).
 
@@ -29,7 +31,7 @@ forward are worth more than new ideas.
   result is a new version, and its runs count.
 - **Costs on every fill, at the real size.** Crypto: fee, a spread estimated from each
   coin's volume, square-root market impact, and Binance's 5 USDT minimum order (a BTC round
-  trip costs about 22 bp). Forex: the real bid and ask from the data, and financing every
+  trip costs about 17 bp). Forex: the real bid and ask from the data, and financing every
   night, including a broker markup measured from the broker's own rates.
 - **No lookahead.** Decide at a bar's close and fill at the next open. Every strategy is
   checked by recomputing it on truncated histories.
@@ -40,7 +42,7 @@ forward are worth more than new ideas.
   trial log. The deflated Sharpe (Bailey and López de Prado) asks whether a result beats
   the best of that many worthless rules. Each market has its own pool, fixed before its
   first result, and every report also gives the total across pools. Crypto's bar is now an
-  annual Sharpe of 2.27.
+  annual Sharpe of 2.29.
 - **A holdout per market, fixed before any research:** crypto from 2025-11, forex from
   2023-01. Each is read once per finished strategy.
 - **Explore, then confirm.** Crypto coins were split once, at random, before anyone looked.
@@ -71,8 +73,8 @@ Each rule above is enforced by code, and each has a test that fails if it is bro
 
 | Strategy | Passed | Failed |
 |---|---|---|
-| **Trend following with volatility targeting**: three trend votes (20/60/120 days) set the size, scaled down when volatility is high. BTC, ETH, SOL. | Beats the coin at the same exposure on all three (Sharpe 1.21 vs 1.07 on BTC, 2020-25); passed the holdout year on all three (BTC -2.4% vs -8.9%) | Luck (deflated 0-4% at 880 trials on 2026-11-26; 28-59% when first measured against fewer); walk-forward (2 of 7 windows) |
-| **BTC regime rule**: hold an altcoin while BTC is above its 50-day average and the coin is up over 30 days. ETH, SOL. | Found on one half of the altcoins, confirmed on the unsearched half (149 of 180 coins); on ETH and SOL every test but luck | Luck (deflated 1-9% at 880 trials, 2026-11-26); both coins' holdout years were already spent; on ten untouched coins' holdout year it beat holding at its exposure on only 5 of 10 and trend-vol-target on 3 of 10 (findings 49) |
+| **Trend following with volatility targeting**: three trend votes (20/60/120 days) set the size, scaled down when volatility is high. BTC, ETH, SOL. | Beats the coin at the same exposure on all three (Sharpe 1.21 vs 1.07 on BTC, 2020-25); passed the holdout year on all three (BTC -2.4% vs -8.9%); on Bitcoin before Binance (Coinbase, 2015-17) kept pace with holding, by a hair (findings 50) | Luck (deflated 0-4% at 880 trials on 2026-11-26; 28-59% when first measured against fewer); walk-forward (2 of 7 windows) |
+| **BTC regime rule** (on watch since 2026-12-01): hold an altcoin while BTC is above its 50-day average and the coin is up over 30 days. ETH, SOL. | Found on one half of the altcoins, confirmed on the unsearched half (149 of 180 coins); on ETH and SOL every test but luck | Luck (deflated 1-9% at 880 trials, 2026-11-26); both coins' holdout years were already spent; on ten untouched coins' holdout year it beat holding at its exposure on only 5 of 10 and trend-vol-target on 3 of 10 (findings 49) |
 | **G1 rotation**: weekly, while BTC is 3% above its 50-day average, hold the top 3 of 8 large coins by 90-day return. | Holdout year on 7 coins it had never seen: flat while BTC fell 29% (-4.7% at its exposure) | Luck, walk-forward; its 8 coins were chosen in 2026, so the 2018-25 backtest is survivorship-biased (disclosed) |
 
 A fourth, holding BTC or ETH while stablecoin supply grows (sized by volatility), is also

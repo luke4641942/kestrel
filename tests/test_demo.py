@@ -102,3 +102,14 @@ def test_the_command(tmp_path: Path) -> None:
     refused = CliRunner().invoke(app, ["demo-export", str(out), *common])
     assert refused.exit_code == 1
     assert "banned term or local path" in refused.output
+
+
+def test_cost_quotes_are_keyed_as_the_dashboard_asks_for_them() -> None:
+    from kestrel.api import demo
+
+    params = {"notional": 330, "price": 60_000, "bar_volume": 500_000_000, "side": "buy"}
+    assert demo.keyed_file("costs/quote", params) == (
+        "costs/quote/bar_volume_500000000_notional_330_price_60000_side_buy.json"
+    )  # the same file frontend/src/demo.test.ts expects
+    assert 330 in demo.NOTIONALS
+    assert demo.VOLUMES == (500_000_000, 120_000_000, 2_000_000)

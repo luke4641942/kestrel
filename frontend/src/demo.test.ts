@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Bars } from "./api";
-import { DemoUnavailable, READ_ONLY, demoFile, demoMeta, demoRequest, sliceBars } from "./demo";
+import {
+  DEMO_NOTIONALS,
+  DemoUnavailable,
+  READ_ONLY,
+  demoFile,
+  demoMeta,
+  demoRequest,
+  sliceBars,
+  snapNotional,
+} from "./demo";
 
 // The same cases are in tests/test_demo.py: both sides must name a call's file alike.
 const FILE_CASES: Record<string, string> = {
@@ -75,5 +84,25 @@ describe("the demo's snapshot", () => {
     const meta = { exported_at: "2026-11-24T08:00:00+00:00", commit: "abc1234", markets: [], intervals: [], max_points: 4000 };
     expect(await demoMeta(serving({ "meta.json": meta }).fetcher, "/kestrel/")).toEqual(meta);
     expect(await demoMeta(serving({}).fetcher, "/kestrel/")).toBeUndefined();
+  });
+});
+
+describe("the cost page in the demo", () => {
+  it("keys a quote by its sorted parameters, as the export names it", () => {
+    const file = "costs/quote/bar_volume_500000000_notional_330_price_60000_side_buy.json";
+    expect(demoFile("/costs/quote?notional=330&price=60000&bar_volume=500000000&side=buy")).toBe(file);
+    expect(demoFile("/costs/curve?price=60000&bar_volume=2000000&side=sell")).toBe(
+      "costs/curve/bar_volume_2000000_price_60000_side_sell.json",
+    );
+    expect(demoFile("/costs")).toBe("costs.json");
+  });
+
+  it("snaps an order size to the nearest stored one", () => {
+    expect(snapNotional(330)).toBe(330);
+    expect(snapNotional(400)).toBe(330);
+    expect(snapNotional(800)).toBe(1000);
+    expect(snapNotional(1)).toBe(10);
+    expect(snapNotional(5e7)).toBe(10_000_000);
+    expect(DEMO_NOTIONALS).toContain(330);
   });
 });

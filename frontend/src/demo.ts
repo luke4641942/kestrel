@@ -14,10 +14,32 @@ export const READ_ONLY =
   "This is a read-only demo, built from a snapshot. Running backtests, editing notes and " +
   "the research chat need the app running locally.";
 
+/** Calls whose answer depends on their parameters (the cost model's quote and curve): the
+ * snapshot keys them by their sorted parameters, as kestrel.api.demo.keyed_file. */
+const KEYED = /^\/?costs\/(quote|curve)\?/;
+
 /** The snapshot file holding a call: as kestrel.api.demo.file_for. */
 export function demoFile(path: string): string {
-  const bare = decodeURIComponent(path.split("?")[0]!).replace(/^\/+|\/+$/g, "");
+  let bare = decodeURIComponent(path.split("?")[0]!).replace(/^\/+|\/+$/g, "");
+  if (KEYED.test(path)) {
+    const params = new URLSearchParams(path.split("?")[1]);
+    const keys = [...new Set(params.keys())].sort();
+    bare += "/" + keys.map((k) => `${k}=${params.get(k)}`).join("&");
+  }
   return bare.replace(/[^A-Za-z0-9._/-]/g, "_") + ".json";
+}
+
+/** Order sizes (USDT) the demo's snapshot holds quotes for: as kestrel.api.demo.NOTIONALS. */
+export const DEMO_NOTIONALS = [
+  10, 33, 100, 330, 1000, 3300, 10_000, 33_000, 100_000, 330_000, 1_000_000, 3_300_000, 10_000_000,
+];
+
+/** The demo's nearest stored order size to ``notional`` (on a log scale). */
+export function snapNotional(notional: number): number {
+  const x = Math.log10(Math.max(notional, 1));
+  return DEMO_NOTIONALS.reduce((best, n) =>
+    Math.abs(Math.log10(n) - x) < Math.abs(Math.log10(best) - x) ? n : best,
+  );
 }
 
 const BARS = /^\/datasets\/[^/]+\/[^/]+\/bars\?/;

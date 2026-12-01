@@ -3,6 +3,7 @@ import { breakEvenLabel, gateKey, gateSetupName, gateTone, hasOwnTarget, spreadB
 import { api, type CostConfig, type CostCurve, type CostGate, type Quote, type Side } from "../api";
 import { Empty, PageHeader, Panel, Section, Status } from "../components/ui";
 import { useDebounced, useResource } from "../hooks";
+import { DEMO, snapNotional } from "../demo";
 
 // Every cost figure on this page comes from the API, which runs the backtester's
 // CostModel with kestrel.toml. Nothing here re-implements the formula.
@@ -11,6 +12,7 @@ import { useDebounced, useResource } from "../hooks";
 const PRICE = 60_000;
 /** About A$500 in USDT: the account size Kestrel is built for. */
 const HEADLINE_ORDER = 330;
+/** The bar volumes offered; kestrel.api.demo.VOLUMES stores quotes for the same ones. */
 const VOLUMES = [
   { value: 500e6, label: "BTC 4h bar, typical (500m USDT)" },
   { value: 120e6, label: "BTC 4h bar, quiet (120m USDT)" },
@@ -80,7 +82,9 @@ export function Costs() {
   const [side, setSide] = useState<Side>("buy");
   const [logSize, setLogSize] = useState(Math.log10(HEADLINE_ORDER));
   const [volume, setVolume] = useState(VOLUMES[0]!.value);
-  const notional = useDebounced(10 ** logSize, 120);
+  const typed = useDebounced(10 ** logSize, 120);
+  // The demo holds quotes for a fixed set of sizes only, so the slider snaps to them.
+  const notional = DEMO ? snapNotional(typed) : typed;
 
   const headline = useResource(() => bothSides(HEADLINE_ORDER, VOLUMES[0]!.value), []);
   const quotes = useResource(() => bothSides(notional, volume), [notional, volume]);
@@ -166,9 +170,12 @@ export function Costs() {
                   onChange={(e) => setLogSize(Number(e.target.value))}
                 />
                 <output className="mono" htmlFor="cost-size">
-                  {usdt(10 ** logSize)} USDT
+                  {usdt(DEMO ? snapNotional(10 ** logSize) : 10 ** logSize)} USDT
                 </output>
-                <span className="form-hint">A$500 is about {HEADLINE_ORDER} USDT.</span>
+                <span className="form-hint">
+                  A$500 is about {HEADLINE_ORDER} USDT.
+                  {DEMO && " In the demo the size snaps to stored orders (10 to 10m USDT)."}
+                </span>
               </div>
               <div className="field">
                 <label className="cost-label" htmlFor="cost-volume">

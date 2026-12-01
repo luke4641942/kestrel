@@ -755,6 +755,8 @@ export interface RunSummary {
   strategy_name: string;
   /** The market, or UNIVERSE for a cross-sectional run. */
   symbol: string;
+  /** Where its bars came from; "coinbase" for pre-Binance history. Older runs leave it out. */
+  venue?: string;
   /** What the benchmark held; older runs leave it out (it was the market itself). */
   benchmark_symbol?: string | null;
   /** Coins ranked, for a cross-sectional run. */

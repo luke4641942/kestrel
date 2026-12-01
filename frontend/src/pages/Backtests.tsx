@@ -176,7 +176,8 @@ function PromisingTable({ runs, onSelect }: { runs: RunSummary[]; onSelect: (id:
         </thead>
         <tbody>
           {runs.map((r) => {
-            const d = label(r.strategy);
+            // A decision is about the live market; a run on another venue's history has none.
+            const d = r.venue && r.venue !== "binance" ? undefined : label(r.strategy);
             return (
               <tr key={r.id} className="clickable" onClick={() => onSelect(r.id)}>
                 <td style={{ fontWeight: 500 }}>{r.strategy_name}</td>

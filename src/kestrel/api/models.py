@@ -471,6 +471,8 @@ class RunSummary(BaseModel):
     strategy_name: str
     symbol: str
     """The market, or UNIVERSE for a cross-sectional run."""
+    venue: str = "binance"
+    """Where its bars came from: "coinbase" for pre-Binance history (kestrel.data.coinbase)."""
     benchmark_symbol: str | None = None
     """What the benchmark held; older runs (always one market) leave it out."""
     universe_coins: int | None = None

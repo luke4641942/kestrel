@@ -72,7 +72,16 @@ export function heldAsset(r: { symbol: string; account_currency: string; benchma
 export const UNIVERSE = "UNIVERSE";
 
 /** "All coins 1d" for a cross-sectional run, else "BTCUSDT 4h". */
-export function marketLabel(r: { symbol: string; interval: string; universe_coins?: number | null }): string {
+/** How a non-Binance venue is named beside a market (kestrel.data.coinbase). */
+const VENUES: Record<string, string> = { coinbase: "Coinbase, before Binance" };
+
+export function marketLabel(r: {
+  symbol: string;
+  interval: string;
+  universe_coins?: number | null;
+  venue?: string;
+}): string {
+  if (r.venue && r.venue !== "binance") return `${r.symbol} ${r.interval} · ${VENUES[r.venue] ?? r.venue}`;
   if (r.symbol !== UNIVERSE) return `${r.symbol} ${r.interval}`;
   return `All coins${r.universe_coins ? ` (${r.universe_coins})` : ""} ${r.interval}`;
 }

@@ -259,6 +259,10 @@ describe("cross-sectional runs", () => {
   it("name their market", () => {
     expect(marketLabel({ symbol: UNIVERSE, interval: "1d", universe_coins: 412 })).toBe("All coins (412) 1d");
     expect(marketLabel({ symbol: UNIVERSE, interval: "1d" })).toBe("All coins 1d");
+    expect(marketLabel({ symbol: "ETHUSDT", interval: "1d", venue: "coinbase" })).toBe(
+      "ETHUSDT 1d · Coinbase, before Binance",
+    );
+    expect(marketLabel({ symbol: "ETHUSDT", interval: "1d", venue: "binance" })).toBe("ETHUSDT 1d");
     expect(marketLabel({ symbol: "BTCUSDT", interval: "4h" })).toBe("BTCUSDT 4h");
   });
 
