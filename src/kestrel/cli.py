@@ -1148,6 +1148,34 @@ def option_study(
     typer.echo(f"Saved: {vs.save(result, slug, report, data_dir, _commit())}")
 
 
+@app.command("ingest-tags")
+def ingest_tags(
+    since: Annotated[str, typer.Option(help="Oldest notice to read, YYYY-MM-DD.")] = "2023-07-01",
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Log Binance's Monitoring Tag notices not yet logged (kestrel.data.tags): append-only,
+    each with when it was first seen. Titles only; no prices."""
+    from kestrel.data import tags
+
+    try:
+        with httpx.Client(timeout=60) as http:
+            new = tags.ingest(http, data_dir, date.fromisoformat(since))
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        typer.echo(f"tags: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    for n in new:
+        mark = " (backfilled)" if n.backfilled else ""
+        typer.echo(
+            f"{n.effective}{mark}: + {', '.join(n.added) or '-'}; - {', '.join(n.removed) or '-'}"
+            + (f"  PARSE ERROR: {n.parse_error}: {n.title}" if n.parse_error else "")
+        )
+    typer.echo(
+        f"{len(new)} new notice(s); {len(tags.load(data_dir))} logged in {tags.path(data_dir)}"
+    )
+    if any(n.parse_error for n in new):
+        raise typer.Exit(code=1)
+
+
 @app.command("ingest-tag-perps")
 def ingest_tag_perps(data_dir: DataDir = Path("data")) -> None:
     """The perp daily bars and funding the Monitoring Tag short study needs, for each tagged
@@ -3551,6 +3579,43 @@ def paper_schedule_export(
     path.write_bytes(plistlib.dumps(job))
     typer.echo(f"Wrote {path}: publishes hourly at 40 past, logging to {log}")
     typer.echo(f"Load it with:  launchctl bootstrap gui/$(id -u) {shlex.quote(str(path))}")
+
+
+@app.command("schedule-tags")
+def schedule_tags(
+    remove: Annotated[bool, typer.Option(help="Delete the job instead.")] = False,
+    agents_dir: Annotated[
+        Path, typer.Option(help="Where launchd looks for per-user jobs.")
+    ] = LAUNCH_AGENTS,
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Write (or remove) a launchd job that logs new Monitoring Tag notices daily at 11:20
+    local time (after 00:00 UTC in Australia; launchd runs a missed job on wake). Written,
+    not loaded: the command to load it is printed."""
+    label = "com.kestrel.tags"
+    target = agents_dir / f"{label}.plist"
+    if remove:
+        target.unlink(missing_ok=True)
+        typer.echo(f"Removed {target}. If it was loaded: launchctl bootout gui/$(id -u)/{label}")
+        return
+    kestrel_bin = Path(sys.executable).parent / "kestrel"
+    command = (
+        f"exec {shlex.quote(str(kestrel_bin))} ingest-tags --since 2025-01-01 "
+        f"--data-dir {shlex.quote(str(data_dir.resolve()))}"
+    )
+    log = data_dir.resolve() / "tags" / "ingest.log"
+    job = {
+        "Label": label,
+        "ProgramArguments": ["/bin/zsh", "-c", command],
+        "StartCalendarInterval": [{"Hour": 11, "Minute": 20}],
+        "StandardOutPath": str(log),
+        "StandardErrorPath": str(log),
+    }
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(plistlib.dumps(job))
+    typer.echo(f"Wrote {target}: logs new tags daily at 11:20, to {log}")
+    typer.echo(f"Load it with:  launchctl bootstrap gui/$(id -u) {shlex.quote(str(target))}")
 
 
 @app.command("demo-export")
