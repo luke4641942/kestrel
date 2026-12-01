@@ -251,7 +251,10 @@ def format_result(r: Result) -> str:
 def as_rows(doc: dict[str, Any]) -> list[dict[str, Any]]:
     """A recorded test as one-coin holdout records (the shape kestrel.validation.holdout
     writes), one per scored coin: how the API lists it. A coin's ``passes`` is count A's
-    (a coin never in fails it); unscored coins are left out."""
+    (a coin never in fails it); unscored coins are left out. A study's holdout record lists
+    nothing (it isn't a strategy test), though the funnel still counts it as a use."""
+    if doc.get("kind") == "study":
+        return []  # a study's one read of the holdout (e.g. tag_short_2): no strategy to list
     if doc.get("kind") != "coins":
         return [doc]
     out = []

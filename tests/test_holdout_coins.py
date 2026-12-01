@@ -158,3 +158,4 @@ def test_a_recorded_test_lists_as_one_coin_records_for_the_api(tmp_path: Path) -
     assert out[0].falling_year
     assert not out[1].passes  # never in fails A, though its return ties
     assert hc.as_rows({"research": "x"}) == [{"research": "x"}]  # a one-coin record as it is
+    assert hc.as_rows({"research": "x", "kind": "study"}) == []  # a study's read: not listed
