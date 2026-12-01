@@ -918,6 +918,38 @@ from 2026-11-16) is the test that's left.
     searched data the variant was picked from, so it can't support the variant, only show
     where its gain came from. Crypto pool 918 trials, luck bar 2.26; 922 across all pools.
 
+45. **Crowded shorts do predict squeezes, but buying them doesn't pay: KILL (2026-12-01,
+    note do-crowded-shorts-predict-squeezes, `kestrel event-study crowded-shorts`; a study,
+    not a trial).** A crowded-short day: a coin's perp funding averaged -0.05% or less per 8
+    hours over 3 days while its open interest rose at least 10% in a week. Spot bought at
+    the next open and sold 7 days later, after costs, against the same day's 5 unflagged
+    coins nearest in 7-day return; 137 coins with funding and open interest, 2021-12 to
+    2025-10 (91 events not scorable: volume floor, gaps):
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. At least 30 event dates | 360 events on 301 dates | Pass |
+    | 2. Squeeze (+30% within 7 days) at least 1.5x the controls', interval above 1 | 16.9% against 10.3%: 1.64x, [1.26, 2.12] | Pass |
+    | 3. Net excess over the controls, 95% interval above zero | -1.57% an event, [-3.67%, +0.70%] | **Fail** |
+    | 4. Events' own mean net above zero | -1.84% | **Fail** |
+
+    By the note's rule this is KILL, in the note's own words "predicts squeezes but
+    doesn't pay". The crowding signal is real as a predictor: squeezes are 1.6 times as
+    common (at +50%, 6.7% against 3.0%), and every year shows more of them than the
+    controls do. But the squeezes don't make up for the rest: the median event lost 4.3%,
+    10% lost more than 20%, and the median excess was -3.7%. The shorts are mostly right,
+    as in equities and as findings 14 found. Statistics are by date, as the note set;
+    weighting each event equally instead gives a net of +0.17% and an excess of -0.29%,
+    still nothing. The gap between the two is one pattern: dates with one event lost
+    (251 dates: net -3.59%, excess -2.71%) and dates with three or more crowded coins at
+    once gained (8 dates, 25 events: net +30.9%), which nobody predicted, so a lead at most,
+    never a finding. The best event, ALPACA from 2025-04-19 (+583%), was a delisting
+    squeeze; without it the equal-weighted net is -1.45%. Deciding nothing: by year the
+    excess was +2.87% (2022), -4.69% (2023), -3.46% (2024), +3.23% (2025); with Binance's
+    Monitoring Tag in force, 21 events, net +22.4% (ALPACA among them); perp over spot volume
+    was only stored for 13 events, too few to read; trend-vol-target was in the market on
+    69% of event days and btc-regime-trend on 28%.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1042,6 +1074,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
+| Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
