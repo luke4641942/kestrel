@@ -1,0 +1,28 @@
+{
+  "slug": "do-crowded-shorts-squeeze-when-the-market-trends",
+  "name": "Do crowded shorts squeeze when the market trends up",
+  "created_at": "2026-12-01T01:16:45.272160+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-01T01:16:45.272160+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-01T01:22:20.096209+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-01T01:24:56.525398+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-01T02:13:11.475227+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-01), the other way round: with BTC's filter on, excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%, 90% needed); crashes 13.2% vs 5.1% for controls. Split B (3+ events a date) INSUFFICIENT, 8 dates; findings 46."
+    }
+  ]
+}

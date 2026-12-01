@@ -1,0 +1,28 @@
+{
+  "slug": "do-crowded-shorts-predict-squeezes",
+  "name": "Do crowded shorts predict squeezes",
+  "created_at": "2026-12-01T00:53:47.695732+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-01T00:53:47.695732+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-01T00:59:54.688911+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-01T01:04:34.246683+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-01T02:13:11.473626+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-01): predicts squeezes but doesn't pay. Squeezes 16.9% against 10.3% for the controls (1.64x, interval [1.26, 2.12], pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% (both fail); 360 events on 301 dates; crowded coins also crash more (-30%: 8.6% vs 3.2%), so the signal predicts volatility, not direction; findings 45."
+    }
+  ]
+}

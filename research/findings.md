@@ -994,8 +994,8 @@ from 2026-11-16) is the test that's left.
     seen dates, 5 had a negative excess. (The seen dates' figures here differ slightly from
     findings 46's because the controls are now drawn from 191 coins.) Deciding nothing: 3
     of 13 dates had BTC's filter on; by event the median net was +3.0% and +3.9% without the
-    best event. Part 2, the forward watch, is in the note and not yet built; on this result
-    Claude recommends asking Luke whether it is still worth building.
+    best event. Part 2, the forward watch in the note, was closed unbuilt by Luke on this
+    result (2026-12-01). Findings 45's and 46's notes rejected (Luke, 2026-12-01).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1121,9 +1121,9 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
-| Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45) |
-| Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46) |
-| Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47) |
+| Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
+| Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46); rejected (Luke) |
+| Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47); part 2 closed unbuilt (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
