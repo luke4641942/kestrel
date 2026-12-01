@@ -1,0 +1,28 @@
+{
+  "slug": "does-the-btc-regime-rule-pass-a-holdout-year-on",
+  "name": "Does the BTC regime rule pass a holdout year on untouched coins",
+  "created_at": "2026-12-01T02:55:35.341100+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-01T02:55:35.341100+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-01T02:57:58.381296+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-01T03:00:21.419689+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-01T03:10:26.667336+00:00",
+      "reason": "FAIL by its frozen rule (Luke, 2026-12-01): beat holding at its exposure on 5 of 10 untouched coins (6 needed) and trend-vol-target on 3 of 10 (6 needed); equal-weight book +1.7% vs -16.6% held and +4.7% for trend-vol-target; findings 49."
+    }
+  ]
+}
