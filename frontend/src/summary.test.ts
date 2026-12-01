@@ -463,13 +463,15 @@ describe("mostPromising", () => {
       graded("b", "b1", 1.4, 0.5),
       graded("c", "c1", 1.3, 0.3),
       graded("d", "d1", 1.2, 0.2),
+      graded("h", "h1", 1.25, 0.15),
+      graded("i", "i1", 1.1, 0.1), // sixth: past the top 5
       graded("e", "e1", 0.5, 0.9), // below holding: never promising, however lucky
       graded("f", "f1", 2.0, 0.95, { research: null }), // not a research run
       graded("g", "g1", 2.0, 0.95, { used_holdout: true }),
     ];
     const held = { ...runs[0]!.benchmark_metrics, sharpe: 1.0 };
     for (const r of runs) r.benchmark_metrics = held;
-    expect(mostPromising(runs).map((r) => r.id)).toEqual(["a2", "b1", "c1"]);
+    expect(mostPromising(runs).map((r) => r.id)).toEqual(["a2", "b1", "c1", "d1", "h1"]);
   });
 });
 

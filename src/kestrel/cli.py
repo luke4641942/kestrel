@@ -3344,6 +3344,42 @@ def paper_status(name: str, data_dir: DataDir = Path("data")) -> None:
                f"{len(marks)} days handled")  # fmt: skip
 
 
+@paper_app.command("halt-odds")
+def paper_halt_odds(
+    names: Annotated[
+        list[str] | None, typer.Argument(help="Accounts (default: every paper account).")
+    ] = None,
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """How likely each account is to trip its [risk] limits within a year, from its research
+    backtest resampled (kestrel.validation.halts). Information only: says whether a halt
+    would be expected or a surprise."""
+    from kestrel.validation import halts
+
+    try:
+        cfg = load_config(config)
+    except ConfigError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    daily, dd = float(cfg.risk.max_daily_loss), float(cfg.risk.max_drawdown)
+    rows: list[tuple[str, str, halts.HaltOdds | str]] = []
+    for name in names or paper_trading.accounts(data_dir):
+        account = paper_trading.PaperAccount(data_dir, name)
+        try:
+            terms = account.terms()
+            label = terms.strategy + (
+                "" if spec_for(terms.strategy).universe else f" {_coin(terms.symbol)}"
+            )
+            returns = decay.reference_returns(terms, data_dir, cfg)
+            rows.append((name, label, halts.odds(returns, daily, dd)))
+        except (ValueError, ConfigError) as e:
+            rows.append((name, "", f"not computed: {e}"))
+    typer.echo(halts.format_odds(rows, daily, dd))
+
+
 @paper_app.command("alert-test")
 def paper_alert_test() -> None:
     """Send one test alert the way a scheduled run would: the Mac notification, and the phone

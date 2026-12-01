@@ -447,7 +447,7 @@ export function newestFirst<T>(items: T[], limit: number): { shown: T[]; older: 
 }
 
 /** How many strategies the "Most promising" panel shows. */
-export const PROMISING = 3;
+export const PROMISING = 5; // Luke, 2026-12-01 (was 3)
 
 /** The strategies closest to passing, by a fixed rule rather than by hand: among research
  * runs (not on the holdout) whose Sharpe beat holding the same market, each strategy's best
