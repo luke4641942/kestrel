@@ -728,8 +728,8 @@ def event_study(
     event: Annotated[
         str,
         typer.Argument(
-            help="perp-listing, token-unlocks, coinbase-listing, oi-flush, oi-flush-market "
-            "or pre-fomc."
+            help="perp-listing, token-unlocks, coinbase-listing, oi-flush, oi-flush-market, "
+            "pre-fomc or crowded-shorts."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -759,6 +759,7 @@ def event_study(
         "study:oi-flush-market",
     )
     notes["pre-fomc"] = ("do-crypto-prices-rise-into-fed-statements", "study:pre-fomc")
+    notes["crowded-shorts"] = ("do-crowded-shorts-predict-squeezes", "study:crowded-shorts")
     if event not in notes:
         typer.echo(f"no event study {event!r}; one of {', '.join(notes)}", err=True)
         raise typer.Exit(code=1)
@@ -773,6 +774,15 @@ def event_study(
             raise ValueError("no exploration split; the study's universe is its exploration half")
         holdout = cfg.backtest.holdout_start
         last = holdout - timedelta(days=1)
+        if event == "crowded-shorts":
+            from kestrel.studies import crowded_shorts
+
+            found, report = _crowded_shorts(cfg, data_dir, holdout)
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            saved = crowded_shorts.save(found, slug, report, data_dir, _commit())
+            typer.echo(f"Saved: {saved}")
+            return
         if event == "oi-flush":
             from kestrel.studies import oi_flush
 
@@ -1824,6 +1834,101 @@ def _oi_flush(cfg: Config, data_dir: Path, holdout: datetime) -> tuple[Any, str]
     )
     result = oi_flush.run_oi_flush(days_by_coin, missing)
     return result, oi_flush.format_oi_flush(result, len(days_by_coin), market_down, trend_cash)
+
+
+def _crowded_shorts(cfg: Config, data_dir: Path, holdout: datetime) -> tuple[Any, str]:
+    """The crowded-shorts study (note do-crowded-shorts-predict-squeezes): every stored perp
+    with both open interest and funding, outside the locked half, read before the holdout."""
+    from kestrel.backtest.spread import with_half_spread
+    from kestrel.data import funding as fund
+    from kestrel.data import open_interest as oi
+    from kestrel.strategies.trend import TrendVolTarget
+    from kestrel.strategy import Strategy
+    from kestrel.studies import crowded_shorts as cs
+    from kestrel.studies import tag_short
+    from kestrel.studies.delisting_short import PERP_VENUE
+
+    root = Path(data_dir) / "open_interest"
+    perps = [p.stem for p in sorted(root.glob("*.parquet")) if fund.path(data_dir, p.stem).exists()]
+    if not perps:
+        raise ValueError(
+            "no perp with both open interest and funding stored; run kestrel ingest-oi"
+        )
+    locked = set(cfg.split.confirmation) if cfg.split else set()
+    tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+    fee = float(cfg.costs.taker_fee_bps) / 1e4
+    store = ParquetStore(data_dir)
+    perp_store = ParquetStore(data_dir, venue=PERP_VENUE)
+    regime = "btc-regime-trend"
+    days_by_coin: dict[str, list[cs.CoinDay]] = {}
+    in_market: dict[str, dict[tuple[str, date], bool]] = {"trend-vol-target": {}, regime: {}}
+    perp_volume: dict[tuple[str, date], float] = {}
+    unscorable = 0
+    for perp in perps:
+        coin = oi.spot_symbol(perp)
+        if coin in locked:
+            raise ValueError(f"{coin} is in the locked half; the study never reads it")
+        frame = store.read(coin, Interval.D1, None, holdout).sort("open_time")
+        if frame.height < 2:
+            continue
+        if coin.upper() in cfg.instruments:
+            spreads = [float(cfg.costs.half_spread_bps) / 1e4] * frame.height
+        else:
+            banded = with_half_spread(
+                frame.select("quote_volume").with_columns(_c=pl.lit(0)),
+                cfg.universe.volume_window_days, tiers, ["_c"],
+            )  # fmt: skip
+            spreads = [float(h) for h in banded["half_spread"]]
+        bars = [
+            cs.Bar(t, float(o), float(h), float(c), float(v), half)
+            for t, o, h, c, v, half in zip(
+                frame["open_time"],
+                frame["open"],
+                frame["high"],
+                frame["close"],
+                frame["quote_volume"],
+                spreads,
+                strict=True,
+            )
+        ]
+        rates = fund.load(data_dir, perp).filter(pl.col("time") < holdout)
+        funding = cs.daily_funding(
+            list(zip(rates["time"], rates["interval_hours"], rates["rate"], strict=True))
+        )
+        closes = oi.closes(oi.load(data_dir, perp)).filter(pl.col("date") < holdout.date())
+        oi_by_day = dict(zip(closes["date"], closes["open_interest"], strict=True))
+        found, gone = cs.coin_days(coin, bars, funding, oi_by_day, fee, holdout)
+        days_by_coin[coin], unscorable = found, unscorable + gone
+        event_days = {d.day for d in found if d.event}
+        if not event_days:
+            continue
+        times = frame["open_time"].to_list()
+        trend = TrendVolTarget(coin).target_weights(frame).to_list()
+        featured = attach_features(frame, spec_for(regime).features, coin, Interval.D1, data_dir)
+        rule = cast("Strategy", make_strategy(regime, coin))  # a weight strategy
+        held = rule.target_weights(featured).to_list()
+        for t, a, b in zip(times, trend, held, strict=True):
+            if t.date() in event_days:
+                in_market["trend-vol-target"][(coin, t.date())] = (a or 0) > 0
+                in_market[regime][(coin, t.date())] = (b or 0) > 0
+        perp_bars = perp_store.read(perp, Interval.D1, None, holdout)
+        for t, v in zip(perp_bars["open_time"], perp_bars["quote_volume"], strict=True):
+            if t.date() in event_days:
+                perp_volume[(coin, t.date())] = float(v)
+    btc = store.read("BTCUSDT", Interval.D1, None, holdout).sort("open_time")
+    btc_closes = btc["close"].to_list()
+    market_down = {
+        t.date()
+        for i, t in enumerate(btc["open_time"].to_list())
+        if i and btc_closes[i] < btc_closes[i - 1]
+    }
+
+    def tagged(coin: str, day: date) -> bool:
+        return _coin(coin) in tag_short.tagged_before(day + timedelta(days=1))
+
+    result = cs.run(days_by_coin, unscorable)
+    report = cs.format_result(result, market_down, tagged, in_market, perp_volume)
+    return result, report
 
 
 def _oi_flush_market(cfg: Config, data_dir: Path, holdout: datetime) -> tuple[Any, str]:
