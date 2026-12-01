@@ -12,7 +12,9 @@ test (a one-page summary: [docs/research-summary.md](../docs/research-summary.md
 - **The BTC regime rule** (hold a coin while BTC is above its 50-day average and the coin
   is rising, sized by volatility). It was found by searching one half of the altcoins and
   confirmed once on the other, unsearched half. On ETH and SOL it passes every scorecard
-  test but luck. Both coins' holdout years were already spent. Its fully-in variant runs
+  test but luck. Both coins' holdout years were already spent; on ten untouched coins'
+  holdout year it failed (findings 49): no better than holding at its exposure, and behind
+  trend-vol-target. Its fully-in variant runs
   beside it as a forward test, not a pursue (findings 29, 44).
 - **G1, a BTC-regime rotation** among 8 large coins (findings 15). It passed a holdout year
   on coins it had never seen, but fails luck and walk-forward on its own, survivorship-
@@ -24,7 +26,9 @@ supports, and what it has ruled out:
 1. **One effect survives: being out of crypto while it trends down.** Every survivor is
    that bet (findings 16); its timing beats its own weights at random times (findings 28),
    and how it sizes matters little (findings 29, 44). It is real enough to paper-trade and
-   not yet proven against the number of things tried.
+   not yet proven against the number of things tried. On the cleanest data left, the BTC
+   regime rule did no more than step aside (findings 49), so trend-vol-target is the
+   stronger form of the bet.
 2. **Signals that predict how much a coin will move don't say which way.** The volatile
    regime, forced selling and crowded shorts all predict bigger moves, both ways (findings
    8, 32, 45); and the options market already charges for that, and more (findings 48).
@@ -1050,6 +1054,42 @@ from 2026-11-16) is the test that's left.
     that is the variance risk premium, paid for carrying crash risk, and would need options
     and a short-volatility note: a lead, never a finding. Note rejected (Luke, 2026-12-01).
 
+49. **The BTC regime rule fails its holdout year on ten untouched coins: no better than
+    holding at its exposure, and behind trend-vol-target (2026-12-01, note
+    does-the-btc-regime-rule-pass-a-holdout-year-on, `kestrel holdout-coins`; the rule's one
+    look at these coins' holdout year, never a trial).** The ten most-traded unspent coins by
+    October 2025 volume, fixed before any holdout price was read; the rule unchanged; scored
+    2025-11-01 to 2026-10-31 after costs, against holding each coin and trend-vol-target:
+
+    | Coin | Rule | Sharpe | Worst DD | Exposure | Holding | Holding at its exposure | trend-vol-target | A | B |
+    |---|---|---|---|---|---|---|---|---|---|
+    | BNB | +8.9% | 0.51 | -21% | 36% | -35.4% | -12.6% | -17.4% | pass | pass |
+    | DOGE | -14.0% | -0.42 | -20% | 24% | -59.4% | -16.0% | -8.7% | pass | fail |
+    | ZEC | +51.6% | 1.24 | -22% | 17% | +209.3% | +36.9% | +97.7% | fail | fail |
+    | ENA | +5.9% | 0.33 | -29% | 15% | -51.8% | -3.4% | +6.0% | pass | fail |
+    | LINK | -13.5% | -0.27 | -37% | 34% | -32.3% | -7.9% | +3.0% | fail | fail |
+    | PEPE | -3.4% | 0.05 | -22% | 22% | -23.9% | +2.2% | -0.9% | fail | fail |
+    | TAO | -15.4% | -0.37 | -34% | 18% | -50.7% | -6.6% | -20.7% | fail | pass |
+    | LTC | +0.5% | 0.16 | -25% | 32% | -41.5% | -12.6% | +3.1% | pass | fail |
+    | CAKE | +17.4% | 0.66 | -21% | 31% | -20.3% | -2.7% | +4.7% | pass | pass |
+    | PENGU | -21.4% | -0.53 | -32% | 18% | -59.9% | -8.9% | -20.0% | fail | fail |
+
+    | Test (both needed) | Result | |
+    |---|---|---|
+    | A. Beats holding by the holdout edge rule, drawdown within 50%, on 6 of 10 | 5 of 10 | **Fail** |
+    | B. Beats trend-vol-target's return on 6 of 10 | 3 of 10 | **Fail** |
+
+    By the note's rule this FAILS. It stepped aside as designed: every drawdown stayed
+    within 37% while holding fell 20-60% on nine coins, and as an equal-weight book it made
+    +1.7% against -16.6% for the ten held. But that is about what holding a fifth to a third as much gives
+    (holding at its exposure, test A, matched or beat it on half the coins), and trend-vol-target,
+    which also steps aside, did better (+4.7% as a book, ahead on 7 of 10). On ZEC, the one
+    coin that rose (+209%), it was in for only 17% of the year: +51.6%, a Sharpe below
+    holding's. Without BNB, DOGE, LINK and LTC (G1's coins), A 2 of 6 and B 2 of 6. This is
+    the cleanest test the rule could get (findings 13's confirmation ended at 2025-10), and
+    on it the rule showed no edge beyond stepping aside, in a year that favoured stepping
+    aside. What follows for brt-eth, brt-sol and the fully-in pair is Luke's decision.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1069,6 +1109,7 @@ holding the same coin at the strategy's average exposure.
 | BTC-regime rotation G2, top 1 of BTC + 3 unseen large coins (read 2026-11-16) | -22.6% | -5.7% for BTC (22%) | -23% | -47% | Fail |
 | Stablecoin hold sized by volatility, BTC (read 2026-11-22; watch, rejected note) | -7.7% | -14.7% (53%) | -20% | -47% | Pass |
 | Stablecoin hold sized by volatility, ETH (read 2026-11-22; watch, rejected note) | -28.2% | -18.1% (46%) | -29% | -60% | Fail |
+| BTC regime rule on 10 untouched coins (read 2026-12-01; findings 49) | +1.7% as an equal-weight book; beat holding at its exposure on 5 of 10, trend-vol-target on 3 of 10 | -16.6% for the ten held in full | -21% to -37% | -20% to -60% | Fail |
 
 On Sharpe the verdicts are the same (trend -0.06 vs -0.57 for holding; weekly -0.74 vs -0.57;
 rotation -1.21 vs -0.57 for BTC). Rotation lost more than BTC held in full while only a
@@ -1178,6 +1219,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46); rejected (Luke) |
 | Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47); part 2 closed unbuilt; rejected (Luke) |
 | Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48); rejected (Luke) |
+| Holdout year: BTC regime rule on 10 untouched coins | BNB, DOGE, ZEC, ENA, LINK, PEPE, TAO, LTC, CAKE, PENGU 1d, 2025-11 to 2026-10 | Beat holding at its exposure on 5 of 10 (6 needed), trend-vol-target on 3 of 10; book +1.7% vs -16.6% held, +4.7% for trend-vol-target | FAIL (findings 49); decision on brt and brf waits for Luke |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
