@@ -1072,6 +1072,73 @@ def _tag_short(research_dir: Path, data_dir: Path, config: Path) -> None:
     typer.echo(f"Saved: {tag_short.save(result, slug, report, data_dir, _commit())}")
 
 
+@app.command("option-study")
+def option_study(
+    name: Annotated[str, typer.Argument(help="vol-straddle.")],
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """A hypothetical options study (docs/rules.md, "Parked": no route to options), run once
+    from its frozen note, before the holdout. A study, not a trial; a pass is never traded."""
+    from kestrel.data.features import (
+        REGIME_VOLATILE,
+        REGIME_VOLATILE_4H,
+        attach_regime_volatile,
+    )
+    from kestrel.studies import vol_straddle as vs
+
+    notes = {"vol-straddle": ("do-straddles-pay-in-the-volatile-regime", "study:vol-straddle")}
+    if name not in notes:
+        typer.echo(f"no options study {name!r}; one of {', '.join(notes)}", err=True)
+        raise typer.Exit(code=1)
+    slug, implementation = notes[name]
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(slug)
+        if note.implementation != implementation:
+            raise ValueError(f"{slug} names {note.implementation}, not {implementation}")
+        cfg = load_config(config)
+        holdout = cfg.backtest.holdout_start
+        rows: list[vs.Straddle] = []
+        for symbol in ("BTCUSDT", "ETHUSDT"):
+            bars = ParquetStore(data_dir).read(symbol, Interval.D1, None, holdout)
+            bars = bars.sort("open_time")
+            if bars.is_empty():
+                raise ValueError(f"no daily bars for {symbol}")
+            daily = attach_regime_volatile(bars, symbol, Interval.D1, data_dir, "1d")
+            fast = attach_regime_volatile(bars, symbol, Interval.D1, data_dir, "4h")
+            times = [t.date() for t in bars["open_time"].to_list()]
+            closes = dict(zip(times, map(float, bars["close"]), strict=True))
+            volatile = {
+                d: v == 1.0
+                for d, v in zip(times, daily[REGIME_VOLATILE].to_list(), strict=True)
+                if v is not None
+            }
+            volatile_4h = {
+                d: v == 1.0
+                for d, v in zip(times, fast[REGIME_VOLATILE_4H].to_list(), strict=True)
+                if v is not None
+            }
+            dv = external.load(data_dir, f"dvol:{symbol.removesuffix('USDT')}")
+            dvol = {
+                d: float(v)
+                for d, v in zip(dv["date"], dv["value"], strict=True)
+                if d < holdout.date()
+            }
+            rows += vs.straddles(symbol, closes, dvol, volatile, volatile_4h)
+        result = vs.run(rows)
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    report = vs.format_result(result)
+    typer.echo(report)
+    typer.echo(f"Saved: {vs.save(result, slug, report, data_dir, _commit())}")
+
+
 @app.command("ingest-tag-perps")
 def ingest_tag_perps(data_dir: DataDir = Path("data")) -> None:
     """The perp daily bars and funding the Monitoring Tag short study needs, for each tagged
