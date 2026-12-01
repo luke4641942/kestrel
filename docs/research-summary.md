@@ -5,12 +5,21 @@ is there a rule that beats simply holding, after costs, once you account for how
 were tried? It started with crypto (Binance spot, long only, a 330 USDT account) and in
 November 2026 added a second market: forex, long and short, through a retail CFD broker.
 
-**Short answer, as of 2026-11-23: not yet proven.** 97 pre-registered research notes and
-876 counted trials later (872 in crypto, 2 in its confirmation pool, 2 in forex), no
+**Short answer, as of 2026-12-01: not yet proven.** 114 pre-registered research notes and
+922 counted trials later (918 in crypto, 2 in its confirmation pool, 2 in forex), no
 strategy clears the luck test. Three crypto strategies survive every other test and are
-being paper-traded forward on Binance's Spot Testnet. Both forex strategies tested so far
+being paper-traded forward on Binance's Spot Testnet. All three forex studies so far
 failed. The detail behind every number here is in
 [research/findings.md](../research/findings.md).
+
+**What the record says so far.** One effect survives: being out of crypto while it trends
+down. Signals that predict how big a move will be (volatile regimes, forced selling,
+crowded shorts) don't say which way, and options already charge for the size. Event effects
+(delistings, perp listings, Binance's Monitoring Tag) are reasons to sell, not to buy. The
+only idea to pass every test is being paid to carry a risk (cash-and-carry), which needs
+instruments this account can't use. Altcoin pickers and outside-the-price signals added
+nothing. Slices of seen data rarely survive fresh data, so more history and time going
+forward are worth more than new ideas.
 
 ## How a result is judged
 
@@ -67,17 +76,23 @@ Each rule above is enforced by code, and each has a test that fails if it is bro
 
 A fourth, holding BTC or ETH while stablecoin supply grows (sized by volatility), is also
 paper-traded but only as *watch*: it failed most tests, then passed its holdout year on BTC
-and failed it on ETH.
+and failed it on ETH. A fifth pair of accounts runs the BTC regime rule fully in (no
+volatility sizing) as a forward test: the 98,071 USDT backtest on SOL was the best of eight
+variants picked after the fact, and window by window it is no better than the full rule
+(findings 44).
 
 All three main strategies are one bet: long crypto while it trends. Their daily returns
 correlate 0.35-0.83, and all earn only in BTC's rising months (`kestrel overlap`). Taking G1
 apart showed something more: in 2022-25 none of its versions beat holding BTC (Sharpe 0.66
 vs 0.69). Most of its backtest edge is the 2018-21 altcoin boom.
 
-Eight accounts run hourly. So far every account's decisions match its replay, day for day.
-The first decay checks are due in February 2027, and verdicts in December 2027.
+Ten accounts run hourly. So far every account's decisions match its replay, day for day.
+Each account's chance of a safety halt within a year is known in advance (`kestrel paper
+halt-odds`): 0-2% for the pursued accounts, about 20% for the stablecoin and fully-in ETH
+accounts and 52% for fully-in SOL, so a halt there is expected, not a verdict. The first
+decay checks are due in February 2027, and verdicts in December 2027.
 
-## Forex: a second market, two clean negatives
+## Forex: a second market, three clean negatives
 
 Forex was added to test ideas where they have their best published evidence, with its own
 data (OANDA's daily bid and ask from 2005), its own engine (signed and leveraged positions,
@@ -88,6 +103,7 @@ textbook ideas were run once, at their published settings, 2006-2022:
 |---|---|---|
 | **Trend**: 12-month time-series momentum across 10 pairs (Moskowitz, Ooi and Pedersen 2012) | -30%, Sharpe -0.07 | About +2.3% a year before costs. Spreads and a ~1% financing markup on a book averaging 2.8x the account took more. |
 | **Carry**: hold the higher-yielding currency where the rate gap beats the markup (Lustig, Roussanov and Verdelhan 2011) | -50%, Sharpe -0.37 | It earned its interest (+103 AUD), then lost about 350 on prices in the 2007-08 carry crash and never recovered while rates sat near zero. |
+| **Economic momentum**: rank currencies by 12-month changes in inflation, output and unemployment, as first published (OECD vintages) | -0.20% a month after costs, Sharpe -0.27 | Nothing before costs (-0.00% a month, t -0.01); revised data looked better (+0.14%), which is why a point-in-time test matters |
 
 The lesson is about cost structure: at retail CFD terms, a forex strategy must earn more
 than its leverage times the broker's markup every year before it earns anything. Leverage
@@ -104,13 +120,18 @@ forex ideas would only repeat the luck problem in a new pool.
 | Altcoin selection | Cross-sectional momentum, 52-week high, funding, taker flow, an altcoin portfolio | The average liquid altcoin lost about 57% in 2020-25; picking among them lost to a small BTC position |
 | Additions to survivors | Stops, regime filters (daily and 4-hourly), stablecoin votes, a short side | Each made the survivor worse: its trend votes already do the job, and crypto's rebounds take back what shorts make |
 | Signals from outside the price | Coinbase premium, the options variance premium, US dollar liquidity | None picked better weeks once the past week's direction was controlled for |
+| Positioning and volatility | Crowded shorts (heavy negative funding with rising open interest), forced-selling flushes, straddles in the volatile regime | They predict bigger moves both ways, not direction; crowded shorts in one coin were usually right; options already priced the volatile regime, and more |
+| Macro timing | Holding into Fed statements, news tone | No better than random days |
 
 Some event studies found real effects that are only safety rules for a long-only account:
 
 - after a delisting announcement, coins fell another 40% on average before removal;
 - after a coin's first perp listing, it lagged other coins by 15% over the next month.
+- after Binance gave a coin its Monitoring Tag, it lagged volume-matched coins by about 6%
+  over the next month (P 89.6%, just short of the 90% bar), and 33 of 38 shortable tagged
+  coins were later announced for delisting.
 
-As shorts, both effects were eaten by squeezes and funding. The one short-side idea that
+As shorts, these effects were eaten by squeezes and funding (the Monitoring Tag short only narrowly). The one short-side idea that
 passed every test is cash-and-carry: about +6.6% a year collecting funding. It needs a real
 perpetual future, which Australian retail can't use, so it is recorded as
 `needs-shorting` and never traded.
@@ -158,4 +179,4 @@ Each is in findings.md with what it touched.
 | The forex engine | `src/kestrel/backtest/fx_engine.py` |
 | The paper runner | `src/kestrel/execution/paper.py` |
 
-1,130 backend and 247 dashboard tests run on every change.
+About 1,300 backend and 270 dashboard tests run on every change.

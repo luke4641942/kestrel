@@ -1,10 +1,10 @@
 # Findings
 
-Kestrel has tested 88 pre-registered research notes on Binance spot data (866 counted
-trials by 2026-11-21, plus an uncounted exploration search). Nothing has passed the full
-scorecard: every survivor fails the luck test once every trial is counted. Three strategies
-are being paper-traded as the forward test (a one-page summary:
-[docs/research-summary.md](../docs/research-summary.md)):
+Kestrel has written 114 pre-registered research notes, most tested on Binance spot data (918 counted
+crypto trials by 2026-12-01, luck bar Sharpe 2.26; 922 across all pools; plus an uncounted
+exploration search). Nothing has passed the full scorecard: every survivor fails the luck
+test once every trial is counted. Three strategies are being paper-traded as the forward
+test (a one-page summary: [docs/research-summary.md](../docs/research-summary.md)):
 
 - **Trend following with volatility targeting** on BTC, ETH and SOL. It beat holding each
   coin at the same exposure over 2020-25 and passed the one-off holdout year on all three,
@@ -12,10 +12,38 @@ are being paper-traded as the forward test (a one-page summary:
 - **The BTC regime rule** (hold a coin while BTC is above its 50-day average and the coin
   is rising, sized by volatility). It was found by searching one half of the altcoins and
   confirmed once on the other, unsearched half. On ETH and SOL it passes every scorecard
-  test but luck. Both coins' holdout years were already spent.
+  test but luck. Both coins' holdout years were already spent. Its fully-in variant runs
+  beside it as a forward test, not a pursue (findings 29, 44).
 - **G1, a BTC-regime rotation** among 8 large coins (findings 15). It passed a holdout year
   on coins it had never seen, but fails luck and walk-forward on its own, survivorship-
   biased coin list.
+
+**The working hypothesis (revised 2026-12-01, after findings 42-48).** What the record
+supports, and what it has ruled out:
+
+1. **One effect survives: being out of crypto while it trends down.** Every survivor is
+   that bet (findings 16); its timing beats its own weights at random times (findings 28),
+   and how it sizes matters little (findings 29, 44). It is real enough to paper-trade and
+   not yet proven against the number of things tried.
+2. **Signals that predict how much a coin will move don't say which way.** The volatile
+   regime, forced selling and crowded shorts all predict bigger moves, both ways (findings
+   8, 32, 45); and the options market already charges for that, and more (findings 48).
+3. **Crowded shorts in one coin are usually right.** Low funding picks worse coins
+   (findings 14), lone crowded shorts lose to their matched coins, worst of all while the
+   market rises (findings 45, 46); the one bullish slice was a single date (findings 47).
+4. **Events are exits, not entries.** Delisting announcements, first perp listings and
+   Binance's Monitoring Tag all mark coins that go on falling (findings 11, 18, 43); a
+   long-only account can only step aside, and as shorts they were eaten by funding and
+   squeezes.
+5. **Being paid to carry a risk has worked; predicting direction mostly hasn't.** The one
+   idea to pass every test is cash-and-carry (findings 17); option buyers paid sellers
+   about 15% of the premium a week (findings 48). Both need instruments this account
+   can't use.
+6. **Altcoins as a class lose, and picking among them loses to a little BTC** (findings 5,
+   14, 20, 39, 40); outside-the-price signals (news, attention, the Fed, liquidity,
+   economic data) added nothing once the past week is known (findings 10, 22, 37, 41, 42).
+7. **Slices of seen data rarely survive fresh data** (findings 38, 47); more history and
+   time going forward are worth more than new ideas.
 
 This document explains how the tests were run, what they found, where the process went
 wrong, and what the results can't tell us.
