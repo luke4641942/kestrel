@@ -162,7 +162,7 @@ from kestrel.studies.weekly_signal import save as save_signal_study
 from kestrel.validation import decay
 from kestrel.validation.confirmation import confirm, format_confirmation
 from kestrel.validation.control import PATHS, format_control, run_control
-from kestrel.validation.holdout import HoldoutLog, format_holdout, holdout_test
+from kestrel.validation.holdout import HoldoutLog, HoldoutResult, format_holdout, holdout_test
 from kestrel.validation.holdout import score as score_holdout
 from kestrel.validation.log import Look, Study, ValidationLog
 from kestrel.validation.robustness import check_robustness, format_robustness, neighbourhood
@@ -2403,6 +2403,60 @@ def holdout_test_cmd(
     store.mark_backtested(*link)
     typer.echo(format_holdout(result))
     typer.echo(f"Recorded in {log.root / (link[0] + '.json')}")
+
+
+@app.command("holdout-coins")
+def holdout_coins_cmd(
+    research: Annotated[
+        str, typer.Option(help="The frozen research note that fixes the coins and counts.")
+    ],
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """The one look at the holdout over a note's fixed coins, against holding and a rival
+    strategy (kestrel.validation.holdout_coins). Recorded before it is shown; once per
+    note; never a trial."""
+    from kestrel.validation import holdout_coins as hc
+
+    store = ResearchStore(research_dir)
+    log = HoldoutLog(data_dir)
+    try:
+        if research not in hc.PLANS:
+            raise ValueError(f"no coin list fixed for {research}; one of {', '.join(hc.PLANS)}")
+        plan = hc.PLANS[research]
+        key, link = run_target(store, plan.strategy, research)
+        if link is None:  # pragma: no cover - run_target always links a research slug
+            raise ValueError("the holdout is only for a frozen research note")
+        if key != plan.strategy:
+            raise ValueError(f"{research} names {key}, not {plan.strategy}")
+        if log.used(link[0]):
+            raise ValueError(f"{link[0]} has already used the holdout; it is used once")
+        cfg = load_config(config)
+        store_ = ParquetStore(data_dir)
+        money = Decimal("330")
+
+        def load(strategy: str, symbol: str) -> pl.DataFrame:
+            bars = store_.read(symbol, Interval.D1, plan.warmup_start, plan.end)
+            return attach_features(bars, spec_for(strategy).features, symbol, Interval.D1, data_dir)
+
+        def test(strategy: str, symbol: str, bars: pl.DataFrame) -> HoldoutResult:
+            return holdout_test(
+                strategy, symbol, bars, Interval.D1, cfg, money, resolve_params(strategy, {}),
+                start=plan.start, end=plan.end,
+            )  # fmt: skip
+
+        typer.echo(f"HOLDOUT USED: {key} on {len(plan.coins)} coins for {link[0]} v{link[1]}")
+        result = hc.run(plan, load, test)
+        saved = hc.record(log, link[0], link[1], result)
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(*link)
+    typer.echo(hc.format_result(result))
+    typer.echo(f"Recorded in {saved}")
 
 
 @app.command("walk-forward")
