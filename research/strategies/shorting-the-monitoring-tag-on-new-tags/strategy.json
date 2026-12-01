@@ -1,0 +1,28 @@
+{
+  "slug": "shorting-the-monitoring-tag-on-new-tags",
+  "name": "Shorting the Monitoring Tag on new tags",
+  "created_at": "2026-12-01T03:46:49.704550+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-01T03:46:49.704550+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-01T03:53:28.475728+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-01T04:03:13.278338+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-01T04:11:54.086936+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-01): on 14 new tag announcements net at 2x -8.61% an announcement, P 7% (90% needed); tagged spot -6.27% vs control, P 88.8% (-5.89%, P 87.5% without tokenized-stock controls); 17 of 55 liquidated at 2x. The family's 'too weak to tell' revival is used; findings 51."
+    }
+  ]
+}
