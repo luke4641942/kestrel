@@ -337,12 +337,16 @@ def run(
     delisted: Mapping[str, list[date]],
     tiers: Sequence[tuple[float, float]],
     holdout: date,
+    events: Sequence[tuple[date, tuple[str, ...]]] = EVENTS,
+    in_force: Callable[[date], set[str]] = tagged_before,
 ) -> TagShortResult:
     """``perps``: coin -> (perp symbol, its bars, its funding); ``spot``: every USDT coin's
     spot bars (tagged coins and control candidates); ``delisted``: coin -> delisting
-    announcement dates (UTC) before the holdout."""
+    announcement dates (UTC) before the holdout. ``events`` and ``in_force`` (the tags in
+    force before a day) default to findings 43's; ``holdout`` is the date every window must
+    end before (the revival note passes the end of its data)."""
     out = TagShortResult([])
-    for day0, coins in EVENTS:
+    for day0, coins in events:
         if day0 + timedelta(days=HOLD_DAYS + 1) >= holdout:
             raise ValueError(f"{day0}'s window reaches the holdout")
         shorts: list[TagShort] = []
@@ -377,7 +381,7 @@ def run(
                 out.later_delisted.append(f"{coin} ({day0})")
         excluded = (
             set(coins)
-            | tagged_before(day0)
+            | in_force(day0)
             | {c for c, ds in delisted.items() if any(d <= day0 for d in ds)}
         )
         ctl = control(day0, statistics.median(volumes), spot, excluded) if volumes else []
@@ -385,7 +389,9 @@ def run(
     return out
 
 
-def format_result(r: TagShortResult) -> str:
+def format_result(
+    r: TagShortResult, events: Sequence[tuple[date, tuple[str, ...]]] = EVENTS
+) -> str:
     def pct(x: float | None) -> str:
         return "n/a" if x is None else f"{x:+.2%}"
 
@@ -402,7 +408,7 @@ def format_result(r: TagShortResult) -> str:
         f"{'net 1x':>9}{'spot gap':>10}",
     ]
     for e in r.events:
-        n_coins = len(next(c for d, c in EVENTS if d == e.day0))
+        n_coins = len(next(c for d, c in events if d == e.day0))
         lines.append(
             f"  {e.day0!s:<11}{n_coins:>7}{len(e.shorts):>8}"
             f"{pct(mean([s.short_return for s in e.shorts])):>9}"
@@ -455,10 +461,15 @@ def format_result(r: TagShortResult) -> str:
 
 
 def save(
-    r: TagShortResult, slug: str, report: str, data_dir: Path | str, commit: str | None
+    r: TagShortResult,
+    slug: str,
+    report: str,
+    data_dir: Path | str,
+    commit: str | None,
+    name: str = "short-monitoring-tag",
 ) -> Path:
     doc = {
-        "name": "short-monitoring-tag",
+        "name": name,
         "note": slug,
         "hypothetical": True,
         "measured_at": datetime.now(UTC).isoformat(),
@@ -472,7 +483,7 @@ def save(
         "tests": [r.test1, r.test2, r.test3],
         "report": report,
     }
-    target = Path(data_dir) / "studies" / "short-monitoring-tag.json"
+    target = Path(data_dir) / "studies" / f"{name}.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     write_atomically(target, lambda tmp: tmp.write_text(json.dumps(doc, indent=2)))
     return target
@@ -491,13 +502,14 @@ def ingest_perps(
     data_dir: Path | str,
     http: httpx.Client,
     on_coin: Callable[[str, str], None] | None = None,
+    events: Sequence[tuple[date, tuple[str, ...]]] = EVENTS,
 ) -> dict[tuple[str, date], str | None]:
     """Each tagged coin's perp daily bars and funding over its window (perp bars to the
     binance-um venue; funding merged into any stored history, never replacing it)."""
     store = ParquetStore(data_dir, venue=PERP_VENUE)
     client = BinanceVisionClient(http, base=UM_KLINES_URL)
     found: dict[tuple[str, date], str | None] = {}
-    for day0, coins in EVENTS:
+    for day0, coins in events:
         start, end = window_months(day0)
         for coin in coins:
             found[(coin, day0)] = None
@@ -525,12 +537,15 @@ def ingest_perps(
 
 
 def load_perp(
-    data_dir: Path | str, coin: str, holdout: datetime
+    data_dir: Path | str,
+    coin: str,
+    holdout: datetime,
+    since: datetime = datetime(2023, 6, 1, tzinfo=UTC),
 ) -> tuple[str, Bars, pl.DataFrame | None] | None:
     """The coin's stored perp bars (either name) before the holdout, and its funding."""
     store = ParquetStore(data_dir, venue=PERP_VENUE)
     for symbol in perp_symbols(coin):
-        bars = store.read(symbol, Interval.D1, datetime(2023, 6, 1, tzinfo=UTC), holdout)
+        bars = store.read(symbol, Interval.D1, since, holdout)
         if bars.is_empty():
             continue
         try:
@@ -543,14 +558,16 @@ def load_perp(
     return None
 
 
-def load_spot(data_dir: Path | str, holdout: datetime) -> dict[str, Bars]:
+def load_spot(
+    data_dir: Path | str, holdout: datetime, since: datetime = datetime(2023, 6, 1, tzinfo=UTC)
+) -> dict[str, Bars]:
     """Every stored USDT spot coin's daily bars from 2023-06 to the holdout."""
     store = ParquetStore(data_dir)
     root = Path(data_dir) / "klines" / "venue=binance"
     out: dict[str, Bars] = {}
     for d in sorted(root.glob("symbol=*USDT")):
         symbol = d.name.removeprefix("symbol=")
-        bars = store.read(symbol, Interval.D1, datetime(2023, 6, 1, tzinfo=UTC), holdout)
+        bars = store.read(symbol, Interval.D1, since, holdout)
         if not bars.is_empty():
             out[symbol.removesuffix("USDT")] = by_day(bars)
     return out

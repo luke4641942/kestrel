@@ -950,7 +950,7 @@ def short_study(
         str,
         typer.Argument(
             help="btc-regime-trend, btc-rotation, trend-vol-target, long-short-momentum, "
-            "cash-and-carry, perp-listing or monitoring-tag."
+            "cash-and-carry, perp-listing, monitoring-tag or monitoring-tag-2."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -970,6 +970,9 @@ def short_study(
 
     if name == "monitoring-tag":
         _tag_short(research_dir, data_dir, config)
+        return
+    if name == "monitoring-tag-2":
+        _tag_short_2(research_dir, data_dir, config)
         return
     if name not in shorting.NOTES:
         typer.echo(f"no shorting study {name!r}; one of {', '.join(shorting.NOTES)}", err=True)
@@ -1176,18 +1179,89 @@ def ingest_tags(
         raise typer.Exit(code=1)
 
 
+def _tag_short_2(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """The Monitoring Tag short on new tags (hypothetical; a study, not a trial). Reads the
+    holdout year once, recorded before the result is shown. Needs kestrel ingest-tag-perps
+    --new-tags and the tag log (kestrel ingest-tags) first."""
+    from kestrel.data import tags
+    from kestrel.studies import tag_short, tag_short_2
+
+    slug = tag_short_2.SLUG
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(slug)
+        if note.implementation != "study:short-monitoring-tag-2":
+            raise ValueError(
+                f"{slug} names {note.implementation}, not study:short-monitoring-tag-2"
+            )
+        if (Path(data_dir) / "holdout" / f"{slug}.json").exists():
+            raise ValueError(f"{slug} has already read the holdout; it is used once")
+        cfg = load_config(config)
+        tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+        until, since = tag_short_2.UNTIL, tag_short_2.SINCE
+        perps = {}
+        for _, coins in tag_short_2.EVENTS:
+            for coin in coins:
+                got = tag_short.load_perp(data_dir, coin, until, since=since)
+                if got is not None:
+                    perps[coin] = got
+        spot = tag_short.load_spot(data_dir, until, since=since)
+        events = delistings.load(data_dir).filter(pl.col("announced_at") < until)
+        delisted: dict[str, list[date]] = {}
+        for coin, at in events.select("coin", "announced_at").iter_rows():
+            delisted.setdefault(coin, []).append(at.date())
+        typer.echo(f"HOLDOUT READ: {slug} v{note.version} (tagged coins and their spot controls)")
+        result = tag_short_2.run(perps, spot, delisted, tiers, tags.load(data_dir))
+        recorded = tag_short_2.record(data_dir, note.version, result)
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    report = tag_short.format_result(result, events=tag_short_2.EVENTS)
+    read = tag_short_2.coins_read(result)
+    report += (
+        f"\n\n  Holdout-year prices read for {len(read)} coins (recorded in {recorded}):\n    "
+        + ", ".join(read)
+    )
+    typer.echo(report)
+    saved = tag_short.save(result, slug, report, data_dir, _commit(), name="short-monitoring-tag-2")
+    typer.echo(f"Saved: {saved}")
+
+
 @app.command("ingest-tag-perps")
-def ingest_tag_perps(data_dir: DataDir = Path("data")) -> None:
+def ingest_tag_perps(
+    data_dir: DataDir = Path("data"),
+    new_tags: Annotated[
+        bool,
+        typer.Option(
+            help="The revival note's 14 announcements (kestrel.studies.tag_short_2), with the "
+            "current month topped up from Binance's futures API."
+        ),
+    ] = False,
+) -> None:
     """The perp daily bars and funding the Monitoring Tag short study needs, for each tagged
     coin's window (from Binance's archive). Funding is merged into stored history."""
-    from kestrel.studies import tag_short
+    from kestrel.studies import tag_short, tag_short_2
 
     def show(coin: str, symbol: str) -> None:
         typer.echo(f"  {coin}: {symbol}")
 
     try:
         with httpx.Client(timeout=60) as http:
-            found = tag_short.ingest_perps(data_dir, http, on_coin=show)
+            if not new_tags:
+                found = tag_short.ingest_perps(data_dir, http, on_coin=show)
+            else:
+                found = tag_short.ingest_perps(
+                    data_dir, http, on_coin=show, events=tag_short_2.EVENTS
+                )
+                # The archive has whole months only: the current one comes from the API.
+                current = date(2026, 11, 1)
+                for (coin, day0), symbol in found.items():
+                    if symbol and day0 + timedelta(days=tag_short.HOLD_DAYS + 1) >= current:
+                        n = tag_short_2.topup_perp(
+                            http, data_dir, symbol, current, tag_short_2.UNTIL
+                        )
+                        typer.echo(f"  {coin} ({day0}): {n} bars topped up from the API")
     except httpx.HTTPError as e:
         typer.echo(f"ingest-tag-perps: {e}", err=True)
         raise typer.Exit(code=1) from None
