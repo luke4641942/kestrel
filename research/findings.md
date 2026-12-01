@@ -1090,6 +1090,37 @@ from 2026-11-16) is the test that's left.
     on it the rule showed no edge beyond stepping aside, in a year that favoured stepping
     aside. What follows for brt-eth, brt-sol and the fully-in pair is Luke's decision.
 
+50. **Before Binance, trend-vol-target kept pace with Bitcoin per unit of risk, by a hair,
+    and beat Ether clearly: PASS on BTC (2026-12-01, note
+    does-trend-vol-target-hold-up-on-bitcoin-before; Coinbase daily candles, never read by
+    any rule here; 2 trials).** trend-vol-target unchanged, scored from the day its 120-day
+    lookback filled to 2017-08-16 (the day before Binance's first bar), after today's costs:
+
+    | | BTC (2015-11-17 to 2017-08-16) | ETH (2016-09-20 to 2017-08-16) |
+    |---|---|---|
+    | Return | +500% (holding at its 68% exposure +525%) | +347% (at its 31% exposure +193%) |
+    | Sharpe vs holding (test 1) | 2.554 vs 2.547: pass | 3.66 vs 3.13: pass |
+    | Worst drawdown (test 7) | -24% (holding -36%): pass | -22% (holding -61%): pass |
+    | Break-even cost (test 5) | 2,220 bps vs 18 paid: pass | 3,516 vs 18: pass |
+    | 6-month windows beating holding | 3 of 4 (the last 3.5 months) | 2 of 2 |
+    | Trades | 163 | 106 |
+
+    By the note's rule BTC passes all three tests, so this PASSES; ETH decides nothing. Read
+    plainly, BTC passed test 1 by 0.008 of Sharpe and made less than holding at its exposure
+    (+500% against +525%): in a two-year rise it kept up per unit of risk, no more, as the
+    note expected of a bull market. At Coinbase's fee then (0.25% a side; unsaved runs, not
+    trials) BTC's Sharpe falls to 2.49, below holding: at the time it would have failed.
+    ETH's margin is wider, but in 11 months of one rally (it was in the market 31% of the
+    time and its drawdown was a third of holding's). With the 2018-crash test (note
+    trend-following-through-the-2018-crash-unseen, BTC and ETH 2017-08 to 2018-12: drawdown
+    held, Sharpe and return failed), the earlier history
+    says the rule cuts drawdowns in both directions of the market and roughly matches
+    holding's risk-adjusted return in rises; its edge over holding, where it has one, is
+    thin. Deciding nothing: deflated Sharpe 63% (BTC) and 94% (ETH) against zero, though
+    holding scores about as high over the same rally; the crypto pool is now 920 trials,
+    luck bar Sharpe 2.29 (924 across all pools). ETH ran on its latest unbroken history,
+    from 2016-05-23 (Coinbase has no candles for 2016-05-21 and -22), as the note said.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1220,6 +1251,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47); part 2 closed unbuilt; rejected (Luke) |
 | Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48); rejected (Luke) |
 | Holdout year: BTC regime rule on 10 untouched coins | BNB, DOGE, ZEC, ENA, LINK, PEPE, TAO, LTC, CAKE, PENGU 1d, 2025-11 to 2026-10 | Beat holding at its exposure on 5 of 10 (6 needed), trend-vol-target on 3 of 10; book +1.7% vs -16.6% held, +4.7% for trend-vol-target | FAIL (findings 49); decision on brt and brf waits for Luke |
+| Trend-vol-target before Binance (Coinbase candles) | BTC 1d 2015-11 to 2017-08; ETH 2016-09 to 2017-08 | BTC Sharpe 2.554 vs 2.547 held (+500% vs +525% at the same exposure), drawdown -24% vs -36%; ETH 3.66 vs 3.13; at the 2015-17 fee BTC falls below holding (2.49) | PASS on BTC, by a hair (findings 50) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
