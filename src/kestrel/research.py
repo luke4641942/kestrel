@@ -349,6 +349,8 @@ STUDIES = {
     "study:crowded-shorts-many": "kestrel event-study crowded-shorts-many",
     # Straddles in the volatile regime (Luke, 2026-12-01; hypothetical, options): drafted first.
     "study:vol-straddle": "kestrel option-study vol-straddle",
+    # The Monitoring Tag short on new tags (Luke, 2026-12-01; revives findings 43's note).
+    "study:short-monitoring-tag-2": "kestrel short-study monitoring-tag-2",
 }
 """Raw-effect studies a note can name instead of a strategy: a question measured before any
 trading rule exists. A backtest refuses them; each runs through its own command."""
