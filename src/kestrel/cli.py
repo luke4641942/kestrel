@@ -380,8 +380,16 @@ def backtest(
             "setup: only when the new version changed what it does. Counts as a new trial."
         ),
     ] = False,
+    venue: Annotated[
+        str,
+        typer.Option(help="binance, or coinbase (pre-Binance history, kestrel.data.coinbase)."),
+    ] = "binance",
 ) -> None:
     """Backtest a strategy on stored bars and print its metrics."""
+    if venue not in ("binance", "coinbase"):
+        raise typer.BadParameter("venue must be binance or coinbase")
+    if venue != "binance" and not research:
+        raise typer.BadParameter("a coinbase run needs the frozen note that names it")
     if engine not in ("event", "vectorised"):
         raise typer.BadParameter("engine must be event or vectorised")
     if explore and (confirmation or research):
@@ -429,6 +437,7 @@ def backtest(
         research=link,
         engine="vectorised" if engine == "vectorised" else "event",
         confirmation=confirmation,
+        venue=venue,
     )
     if save and not explore and link and not as_new_trial:
         earlier = same_setup_earlier(RunStore(data_dir).summaries(), request)
@@ -436,7 +445,7 @@ def backtest(
             typer.echo(repeat_message(earlier, link[1]), err=True)
             raise typer.Exit(code=1)
     try:
-        outcome = execute(request, ParquetStore(data_dir), cfg)
+        outcome = execute(request, ParquetStore(data_dir, venue=venue), cfg)
     except (HoldoutError, ConfigError, ValueError, ConfirmationLockedError) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from None
@@ -2068,6 +2077,26 @@ def _coin(symbol: str) -> str:
 def _since(times: list[datetime], flags: list[bool | None], first: date) -> list[bool | None]:
     """The flags, unknown before ``first`` (a note's span)."""
     return [f if t.date() >= first else None for t, f in zip(times, flags, strict=True)]
+
+
+@app.command("ingest-coinbase-candles")
+def ingest_coinbase_candles(data_dir: DataDir = Path("data")) -> None:
+    """Coinbase Exchange's daily candles for BTC and ETH before Binance's history (to
+    2017-08-16), stored as their own venue; a quality report each, gaps never filled."""
+    from kestrel.data import coinbase
+    from kestrel.data.quality import check_klines
+
+    store = ParquetStore(data_dir, venue=coinbase.VENUE)
+    try:
+        with httpx.Client(timeout=60) as http:
+            for symbol, (product, first) in coinbase.PRODUCTS.items():
+                frame = coinbase.fetch(product, http, first)
+                report = check_klines(frame, Interval.D1)
+                typer.echo(f"{product} as {symbol} ({coinbase.VENUE}):\n{report.summary()}")
+                store.write(symbol, Interval.D1, frame)
+    except (httpx.HTTPError, external.ExternalError, ValueError) as e:
+        typer.echo(f"coinbase: {e}", err=True)
+        raise typer.Exit(code=1) from None
 
 
 @app.command("ingest-external")

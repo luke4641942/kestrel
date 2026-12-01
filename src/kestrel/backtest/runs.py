@@ -82,6 +82,9 @@ class RunRequest:
     """The event engine is the reference; the vectorised one is for fast research."""
     confirmation: bool = False
     """A frozen confirmation note's run in the exploration experiment: its own trial pool."""
+    venue: str = "binance"
+    """Where the bars came from (kestrel.data.store): "coinbase" only for its pre-Binance
+    history (kestrel.data.coinbase). The caller passes a store for this venue."""
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,8 @@ class RunOutcome:
 
 
 def execute(request: RunRequest, store: ParquetStore, config: Config) -> RunOutcome:
+    if store.venue != request.venue:
+        raise ValueError(f"a {request.venue} run needs a {request.venue} store, not {store.venue}")
     if spec_for(request.strategy).universe or request.symbol.upper() == UNIVERSE:
         return _execute_universe(request, store, config)
     symbol = request.symbol.upper()
@@ -367,6 +372,7 @@ class RunStore:
             "account_currency": config.account_currency,
             "used_holdout": res.used_holdout,
             "confirmation": req.confirmation,
+            "venue": req.venue,
             "config_fingerprint": res.config_fingerprint,
             "config": config.document,
             "code": asdict(res.code) if res.code else None,
@@ -525,6 +531,7 @@ def same_setup_earlier(runs: list[dict[str, Any]], request: RunRequest) -> dict[
             and run["strategy"] == request.strategy
             and (run.get("params") or {}) == resolve_params(request.strategy, request.params)
             and run["symbol"] == request.symbol.upper()
+            and run.get("venue", "binance") == request.venue
             and run["interval"] == request.interval.value
             and run["start"] == str(request.start)
             and run["end"] == str(request.end)
