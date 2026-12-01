@@ -30,7 +30,8 @@ STARTED = datetime(2026, 12, 1, tzinfo=UTC)
 """The log began here: notices published earlier are backfilled, not seen live."""
 COIN = re.compile(r"\b[A-Z0-9]{1,12}\b")
 _END = r"(?=,? (?:and )?(?:Remove|the Seed)|,? and the Seed| on \d{4}-\d{2}-\d{2}|$)"
-ADDED = re.compile(r"Monitoring Tag to Include (.+?)" + _END)
+ADDED = re.compile(r"Monitoring Tag to (?:Include )?(.+?)" + _END)
+"""'Include' is sometimes left out (2025-03-07: "Extend the Monitoring Tag to GPS")."""
 REMOVED = re.compile(r"Remove the Monitoring Tag for (.+?)" + _END)
 ON = re.compile(r" on (\d{4}-\d{2}-\d{2})")
 

@@ -37,6 +37,7 @@ PUBLISHED = datetime(2026, 11, 19, 8, tzinfo=UTC)
          ["FARM", "HIGH", "MLN", "RESOLV", "SYS", "TRU", "VELODROME"], [], "2026-04-14"),
         ("Binance Will Extend the Monitoring Tag to Include A2Z & 1INCH", ["A2Z", "1INCH"], [],
          "2026-11-19"),
+        ("Binance Will Extend the Monitoring Tag to GPS on 2025-03-07", ["GPS"], [], "2025-03-07"),
     ],
 )  # fmt: skip
 def test_titles_parse_into_added_and_removed_coins(
