@@ -729,7 +729,7 @@ def event_study(
         str,
         typer.Argument(
             help="perp-listing, token-unlocks, coinbase-listing, oi-flush, oi-flush-market, "
-            "pre-fomc, crowded-shorts or crowded-shorts-regime."
+            "pre-fomc, crowded-shorts, crowded-shorts-regime or crowded-shorts-many."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -760,6 +760,10 @@ def event_study(
     )
     notes["pre-fomc"] = ("do-crypto-prices-rise-into-fed-statements", "study:pre-fomc")
     notes["crowded-shorts"] = ("do-crowded-shorts-predict-squeezes", "study:crowded-shorts")
+    notes["crowded-shorts-many"] = (
+        "do-many-crowded-shorts-on-one-day-squeeze",
+        "study:crowded-shorts-many",
+    )
     notes["crowded-shorts-regime"] = (
         "do-crowded-shorts-squeeze-when-the-market-trends",
         "study:crowded-shorts-regime",
@@ -778,6 +782,23 @@ def event_study(
             raise ValueError("no exploration split; the study's universe is its exploration half")
         holdout = cfg.backtest.holdout_start
         last = holdout - timedelta(days=1)
+        if event == "crowded-shorts-many":
+            from kestrel.studies import crowded_shorts_many as csm
+            from kestrel.studies import crowded_shorts_regime as csr
+
+            crowded, _ = _crowded_shorts(cfg, data_dir, holdout)
+            btc = ParquetStore(data_dir).read("BTCUSDT", Interval.D1, None, holdout)
+            btc = btc.sort("open_time")
+            btc_on = csr.btc_filter(
+                list(zip(btc["open_time"].to_list(), map(float, btc["close"]), strict=True))
+            )
+            many = csm.run(crowded.events, btc_on)
+            report = csm.format_result(many, crowded.coins)
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            saved = csm.save(many, slug, report, data_dir, _commit())
+            typer.echo(f"Saved: {saved}")
+            return
         if event == "crowded-shorts-regime":
             from kestrel.studies import crowded_shorts_regime as csr
 
