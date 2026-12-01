@@ -471,19 +471,19 @@ evidence = ["confirmation-altcoin-crash-rebound"]
 strategy = "btc-regime-trend"
 name = "BTC regime + coin trend, volatility-sized (exploration graduate)"
 market = "ETHUSDT 1d"
-decision = "pursue"
-decided = 2026-11-16
-reason = "Pursue (Claude's call, delegated by Luke, 2026-11-16): next is paper trading, not a proven edge. Found by searching other altcoins and confirmed on 180 unsearched ones (83% of coins, 55% of windows). On ETH 2020-01 to 2025-10 it passes every scorecard test but luck: Sharpe 1.33 vs 1.12 held and 1.24 for trend-vol-target; walk-forward 4 of 7; start dates 76%; costs 19x; drawdown -35%; robust (94% of neighbours). Deflated 1% against the main bar. ETH's holdout year is spent (trend-vol-target), so paper trading is the only fresh test. Leans on BTC's trend as trend-vol-target does. Luck re-checked 2026-11-26 at 880 trials (crypto pool, bar 2.28): deflated 1% on ETH, 9% on SOL; the figures above were measured against fewer trials. Re-scored with warm-up 2026-11-26 (findings 33): Sharpe 1.48 vs 1.12, deflated 2%; no verdict moved."
-evidence = ["btc-regime-trend-on-eth-and-sol", "confirmation-btc-regime-and-coin-trend"]
+decision = "watch"
+decided = 2026-12-01
+reason = "Watch (Luke, 2026-12-01; was pursue): on ten untouched coins' holdout year it beat holding at its exposure on only 5 of 10 and trend-vol-target on 3 of 10 (findings 49): no edge shown beyond stepping aside, and trend-vol-target is the stronger form of the same bet. The paper accounts (brt-eth, brt-sol, and the fully-in brf pair) keep running as the forward test. Before: Pursue (Claude's call, delegated by Luke, 2026-11-16): next is paper trading, not a proven edge. Found by searching other altcoins and confirmed on 180 unsearched ones (83% of coins, 55% of windows). On ETH 2020-01 to 2025-10 it passes every scorecard test but luck: Sharpe 1.33 vs 1.12 held and 1.24 for trend-vol-target; walk-forward 4 of 7; start dates 76%; costs 19x; drawdown -35%; robust (94% of neighbours). Deflated 1% against the main bar. ETH's holdout year is spent (trend-vol-target), so paper trading is the only fresh test. Leans on BTC's trend as trend-vol-target does. Luck re-checked 2026-11-26 at 880 trials (crypto pool, bar 2.28): deflated 1% on ETH, 9% on SOL; the figures above were measured against fewer trials. Re-scored with warm-up 2026-11-26 (findings 33): Sharpe 1.48 vs 1.12, deflated 2%; no verdict moved."
+evidence = ["btc-regime-trend-on-eth-and-sol", "confirmation-btc-regime-and-coin-trend", "does-the-btc-regime-rule-pass-a-holdout-year-on"]
 
 [[decision]]
 strategy = "btc-regime-trend"
 name = "BTC regime + coin trend, volatility-sized (exploration graduate)"
 market = "SOLUSDT 1d"
-decision = "pursue"
-decided = 2026-11-16
-reason = "Pursue (Claude's call, delegated by Luke, 2026-11-16): next is paper trading, not a proven edge. On SOL 2020-08 to 2025-10 it passes every scorecard test but luck: Sharpe 1.72 vs 1.24 held and 1.52 for trend-vol-target; walk-forward 4 of 6; start dates 100%; costs 29x; drawdown -32%; robust (94% of neighbours). Deflated 8% against the main bar. SOL's holdout year is spent (trend-vol-target). Luck re-checked 2026-11-26 at 880 trials (crypto pool, bar 2.28): deflated 1% on ETH, 9% on SOL; the figures above were measured against fewer trials. Re-scored with warm-up 2026-11-26 (findings 33): scored from 2020-09-30, Sharpe 1.75 vs 1.28 for SOL held over the same days, deflated 9%; no verdict moved."
-evidence = ["btc-regime-trend-on-eth-and-sol", "confirmation-btc-regime-and-coin-trend"]
+decision = "watch"
+decided = 2026-12-01
+reason = "Watch (Luke, 2026-12-01; was pursue): on ten untouched coins' holdout year it beat holding at its exposure on only 5 of 10 and trend-vol-target on 3 of 10 (findings 49): no edge shown beyond stepping aside, and trend-vol-target is the stronger form of the same bet. The paper accounts (brt-eth, brt-sol, and the fully-in brf pair) keep running as the forward test. Before: Pursue (Claude's call, delegated by Luke, 2026-11-16): next is paper trading, not a proven edge. On SOL 2020-08 to 2025-10 it passes every scorecard test but luck: Sharpe 1.72 vs 1.24 held and 1.52 for trend-vol-target; walk-forward 4 of 6; start dates 100%; costs 29x; drawdown -32%; robust (94% of neighbours). Deflated 8% against the main bar. SOL's holdout year is spent (trend-vol-target). Luck re-checked 2026-11-26 at 880 trials (crypto pool, bar 2.28): deflated 1% on ETH, 9% on SOL; the figures above were measured against fewer trials. Re-scored with warm-up 2026-11-26 (findings 33): scored from 2020-09-30, Sharpe 1.75 vs 1.28 for SOL held over the same days, deflated 9%; no verdict moved."
+evidence = ["btc-regime-trend-on-eth-and-sol", "confirmation-btc-regime-and-coin-trend", "does-the-btc-regime-rule-pass-a-holdout-year-on"]
 
 [[decision]]
 strategy = "btc-rotation-8"

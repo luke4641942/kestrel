@@ -104,7 +104,7 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
       A run refreshes every market a strategy's features read (`kestrel.data.features
       .markets_for`: BTC for `btc_close`) and refuses to decide a bar with a missing input.
       The dashboard's Trading page is read-only; every action is a CLI command. Running:
-      trend-vol-target on BTC, ETH, SOL, btc-regime-trend on ETH, SOL, G1
+      trend-vol-target on BTC, ETH, SOL, btc-regime-trend on ETH, SOL (watch since 2026-12-01), G1
       (btc-rotation-8, one basket account, rot-g1), and stablecoin-vol-hold on BTC, ETH (watch,
       scs-btc and scs-eth), and btc-regime-trend fully in on ETH, SOL (a forward test of the
       ablation's no-vol-sizing variant, brf-eth and brf-sol, opened with `paper open --param`),
@@ -165,10 +165,12 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   carry on to paper trading, not "passed"; `watch`; `needs-shorting` (a hypothetical shorting study that passed: never traded until a
   licensed retail route exists); `drop` (final). Pursued (2026-11-16):
   trend-vol-target on BTC, ETH and SOL (each beat exposure-matched holding, failed luck and
-  walk-forward, and passed its holdout), and btc-regime-trend on ETH and SOL (passed its
-  confirmation on unsearched coins and every scorecard test but luck), and btc-rotation-8
+  walk-forward, and passed its holdout), and btc-rotation-8
   (G1: passed a holdout year on unseen coins; fails luck and walk-forward on its own coins,
-  2018-25, whose coin list is survivorship-biased). The holdout is spent
+  2018-25, whose coin list is survivorship-biased). btc-regime-trend on ETH and SOL was
+  pursued from 2026-11-16 (passed its confirmation on unsearched coins and every scorecard
+  test but luck) and moved to watch on 2026-12-01 (Luke): it failed its holdout year on ten
+  untouched coins (findings 49); its paper accounts keep running. The holdout is spent
   for BTC, ETH and SOL. A rejected *note* stays rejected; the decision file is the separate
   "what do we do with it" layer. A finished note closes as `validated` or `paper`.
 - **Entry bar for a new idea.** Its note states who pays you and why (an economic reason,
