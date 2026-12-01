@@ -729,7 +729,7 @@ def event_study(
         str,
         typer.Argument(
             help="perp-listing, token-unlocks, coinbase-listing, oi-flush, oi-flush-market, "
-            "pre-fomc or crowded-shorts."
+            "pre-fomc, crowded-shorts or crowded-shorts-regime."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -760,6 +760,10 @@ def event_study(
     )
     notes["pre-fomc"] = ("do-crypto-prices-rise-into-fed-statements", "study:pre-fomc")
     notes["crowded-shorts"] = ("do-crowded-shorts-predict-squeezes", "study:crowded-shorts")
+    notes["crowded-shorts-regime"] = (
+        "do-crowded-shorts-squeeze-when-the-market-trends",
+        "study:crowded-shorts-regime",
+    )
     if event not in notes:
         typer.echo(f"no event study {event!r}; one of {', '.join(notes)}", err=True)
         raise typer.Exit(code=1)
@@ -774,6 +778,26 @@ def event_study(
             raise ValueError("no exploration split; the study's universe is its exploration half")
         holdout = cfg.backtest.holdout_start
         last = holdout - timedelta(days=1)
+        if event == "crowded-shorts-regime":
+            from kestrel.studies import crowded_shorts_regime as csr
+
+            crowded, _ = _crowded_shorts(cfg, data_dir, holdout)
+            btc = ParquetStore(data_dir).read("BTCUSDT", Interval.D1, None, holdout)
+            btc = btc.sort("open_time")
+            btc_on = csr.btc_filter(
+                list(zip(btc["open_time"].to_list(), map(float, btc["close"]), strict=True))
+            )
+            split = csr.run(crowded.events, btc_on)
+            report = csr.format_result(split)
+            report += (
+                f"\n\n  Findings 45's events reproduced: {len(crowded.events)} on {crowded.dates} "
+                f"dates, verdict {crowded.verdict}"
+            )
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            saved = csr.save(split, slug, report, data_dir, _commit())
+            typer.echo(f"Saved: {saved}")
+            return
         if event == "crowded-shorts":
             from kestrel.studies import crowded_shorts
 
@@ -1880,14 +1904,15 @@ def _crowded_shorts(cfg: Config, data_dir: Path, holdout: datetime) -> tuple[Any
             )  # fmt: skip
             spreads = [float(h) for h in banded["half_spread"]]
         bars = [
-            cs.Bar(t, float(o), float(h), float(c), float(v), half)
-            for t, o, h, c, v, half in zip(
+            cs.Bar(t, float(o), float(h), float(c), float(v), half, float(lo))
+            for t, o, h, c, v, half, lo in zip(
                 frame["open_time"],
                 frame["open"],
                 frame["high"],
                 frame["close"],
                 frame["quote_volume"],
                 spreads,
+                frame["low"],
                 strict=True,
             )
         ]

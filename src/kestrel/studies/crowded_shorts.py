@@ -40,6 +40,7 @@ RETURN_DAYS = 7
 HOLD = 7
 SQUEEZE = 1.30
 BIG_SQUEEZE = 1.50
+CRASH = 0.70
 CONTROLS = 5
 VOLUME_FLOOR = 1e6
 VOLUME_DAYS = 30
@@ -62,6 +63,8 @@ class Bar:
     quote_volume: float
     half_spread: float
     """The coin's half-spread band (fraction), known at the bar's close."""
+    low: float | None = None
+    """Reported only (the down tail); nothing scored reads it."""
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,8 @@ class CoinDay:
     squeeze: bool
     big_squeeze: bool
     spot_volume: float
+    crash: bool | None = None
+    """Any spot low from day t+1 to t+7 at most 0.70 x the entry; None without lows."""
 
 
 def daily_funding(rows: list[tuple[datetime, int, float]]) -> dict[date, float]:
@@ -160,11 +165,19 @@ def coin_days(
                 squeeze=high >= SQUEEZE * entry,
                 big_squeeze=high >= BIG_SQUEEZE * entry,
                 spot_volume=bars[i].quote_volume,
+                crash=_crash(bars[buy:sell], entry),
             )
         )
         scored_events += d in events
     in_window = sum(FIRST <= d <= LAST for d in events)
     return out, in_window - scored_events
+
+
+def _crash(window: list[Bar], entry: float) -> bool | None:
+    lows = [b.low for b in window]
+    if any(x is None for x in lows):
+        return None
+    return min(x for x in lows if x is not None) <= CRASH * entry
 
 
 @dataclass(frozen=True)
