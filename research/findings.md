@@ -950,6 +950,31 @@ from 2026-11-16) is the test that's left.
     was only stored for 13 events, too few to read; trend-vol-target was in the market on
     69% of event days and btc-regime-trend on 28%.
 
+46. **Crowded shorts against a rising market do worse, not better: KILL (2026-12-01, note
+    do-crowded-shorts-squeeze-when-the-market-trends, `kestrel event-study
+    crowded-shorts-regime`; a study, not a trial; a cheap kill test on findings 45's seen
+    events).** Findings 45's 360 events and controls (reproduced exactly), split by BTC's
+    filter at the event day's close (BTC above its 50-day average, btc-regime-trend's):
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. At least 30 filter-on dates | 136 events on 123 dates | Pass |
+    | 2. Filter-on excess over the controls, 95% interval above zero | -3.35% an event, [-7.06%, +1.01%] | **Fail** |
+    | 3. Filter-on mean net above zero | -3.59% | **Fail** |
+    | 4. Filter on beats filter off, P at least 90% | -3.02% (off: -0.33%), P 10.2% | **Fail** |
+
+    By the note's rule this is KILL, and the sign is the other way round: crowded shorts in a
+    rising market were the worst events. Their median lost 6.5% in the week, and they crashed
+    (-30% within 7 days) 13.2% of the time against 5.1% for their controls, while squeezing
+    only a little more (17.6% against 12.8%). When the whole market is rising and shorts still
+    pile into one coin, they seem to know something about that coin: the opposite of the
+    "fighting the tide" story. With the filter off the events were close to their controls
+    (-0.33%). Split B (dates with 3 or more events, Luke's lead) was INSUFFICIENT as the note
+    expected: 8 dates, excess +21.6% [-6.0%, +68.1%], net +31.6%; without its best event
+    +7.9% by event, median +9.0%; dates with 1 or 2 events lost (excess -2.20%, [-4.04%,
+    -0.28%]). The lead stays a lead, for fresh data only. Deciding nothing: weighting each
+    event equally, filter on +0.12% net and -1.01% excess, filter off +0.21% and +0.15%.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1075,6 +1100,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45) |
+| Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
