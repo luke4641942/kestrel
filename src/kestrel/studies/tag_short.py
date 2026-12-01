@@ -561,12 +561,23 @@ def load_perp(
 def load_spot(
     data_dir: Path | str, holdout: datetime, since: datetime = datetime(2023, 6, 1, tzinfo=UTC)
 ) -> dict[str, Bars]:
-    """Every stored USDT spot coin's daily bars from 2023-06 to the holdout."""
+    """Every stored USDT spot coin's daily bars from 2023-06 to the holdout, leaving out the
+    pairs the universe excludes (tokenized stocks, leveraged tokens...: the manifest's
+    ``excluded``), so none can be a control (found 2026-12-01, findings 51; before June 2026
+    no tokenized stock was listed, so findings 43 is unaffected)."""
     store = ParquetStore(data_dir)
     root = Path(data_dir) / "klines" / "venue=binance"
+    manifest = Path(data_dir) / "universe" / "1d.json"
+    excluded = (
+        {e["symbol"] for e in json.loads(manifest.read_text()).get("excluded", [])}
+        if manifest.exists()
+        else set()
+    )
     out: dict[str, Bars] = {}
     for d in sorted(root.glob("symbol=*USDT")):
         symbol = d.name.removeprefix("symbol=")
+        if symbol in excluded:
+            continue
         bars = store.read(symbol, Interval.D1, since, holdout)
         if not bars.is_empty():
             out[symbol.removesuffix("USDT")] = by_day(bars)

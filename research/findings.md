@@ -1121,6 +1121,35 @@ from 2026-11-16) is the test that's left.
     luck bar Sharpe 2.29 (924 across all pools). ETH ran on its latest unbroken history,
     from 2016-05-23 (Coinbase has no candles for 2016-05-21 and -22), as the note said.
 
+51. **The Monitoring Tag short fails on new tags; the tagged coins' lag is real, the short
+    isn't: KILL (2026-12-01, note shorting-the-monitoring-tag-on-new-tags, `kestrel
+    short-study monitoring-tag-2`; a revival of findings 43's note, hypothetical, a study,
+    not a trial).** Findings 43's rule unchanged, on the 14 tag announcements made after it
+    (70 coins, 2025-10-09 to 2026-10-09; 55 shorted, 57 with a perp), most in the holdout
+    year, read once through a logged run (203 coins' holdout-year prices, listed in
+    data/holdout/):
+
+    | Test | Result | |
+    |---|---|---|
+    | 1. At least 10 announcements with a shorted coin | 13 | Pass |
+    | 2. Net at 2x above zero, P at least 90% | -8.61% an announcement, P 7% | **Fail** |
+    | 3. Tagged coins below volume-matched untagged coins (spot), P at least 90% | -6.27%, P 88.8% | **Fail** |
+
+    By the note's rule this is KILL, and the family stays rejected: "too weak to tell" has
+    had its one revival. The short lost this time: 17 of 55 liquidated at 2x (worst rise
+    +432%), 3.1% paid in funding per coin, and much of the fall came on day 0, before entry
+    (-11.5% on average). A defect, found in this run and fixed: the controls could include
+    tokenized stocks (AAPLB, AVGOB, IRENB, LITEB, MSFTB, SOXSB, WDCB, listed from June 2026),
+    which the universe excludes. Without them test 3 reads -5.89%, P 87.5%; the verdict
+    doesn't move (test 2 fails alone), and findings 43 is unaffected (no tokenized stock
+    existed then; it reproduces exactly: +9.54%, P 86.5%; -6.24%, P 89.6%). Deciding
+    nothing: pooled with findings 43 (26 counted announcements), the short nets +0.47%
+    (P 54%), nothing, but the tagged coins lag their controls by 6.06% over the month,
+    P(< 0) 95.5%: the same size in both samples, now clear. For a long-only account that is
+    an exit rule, not an edge (working hypothesis, point 4); 34 of the 55 shorted coins have
+    since been announced for delisting. The new tags are logged daily from 2026-12-01
+    (`kestrel ingest-tags`).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1252,6 +1281,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48); rejected (Luke) |
 | Holdout year: BTC regime rule on 10 untouched coins | BNB, DOGE, ZEC, ENA, LINK, PEPE, TAO, LTC, CAKE, PENGU 1d, 2025-11 to 2026-10 | Beat holding at its exposure on 5 of 10 (6 needed), trend-vol-target on 3 of 10; book +1.7% vs -16.6% held, +4.7% for trend-vol-target | FAIL (findings 49); decision on brt and brf waits for Luke |
 | Trend-vol-target before Binance (Coinbase candles) | BTC 1d 2015-11 to 2017-08; ETH 2016-09 to 2017-08 | BTC Sharpe 2.554 vs 2.547 held (+500% vs +525% at the same exposure), drawdown -24% vs -36%; ETH 3.66 vs 3.13; at the 2015-17 fee BTC falls below holding (2.49) | PASS on BTC, by a hair (findings 50) |
+| Study: shorting the Monitoring Tag on new tags (revival, hypothetical) | 14 announcements, 70 coins, 2025-10 to 2026-10 | Net at 2x -8.61% (P 7%); tagged spot -6.27% vs control (P 88.8%; -5.89% without tokenized-stock controls); pooled with findings 43 the short nets +0.47% but the lag is -6.06%, P 95.5% | KILL (findings 51) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.

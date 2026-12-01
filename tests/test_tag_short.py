@@ -158,3 +158,25 @@ def test_the_study_needs_its_frozen_note(tmp_path: Path) -> None:
     )  # fmt: skip
     assert got.exit_code == 1
     assert "shorting-coins-given-binance-s-monitoring-tag" in got.output
+
+
+def test_pairs_the_universe_excludes_are_never_controls(tmp_path: Path) -> None:
+    import json
+
+    from kestrel.data.schema import Interval
+    from kestrel.data.store import ParquetStore
+
+    store = ParquetStore(tmp_path)
+    frame = pl.DataFrame({
+        "open_time": [datetime(2026, 7, 1, tzinfo=UTC)], "open": [1.0], "high": [1.0],
+        "low": [1.0], "close": [1.0], "volume": [1.0], "quote_volume": [1.0],
+        "trade_count": [1], "taker_buy_base_volume": [0.0], "taker_buy_quote_volume": [0.0],
+    })  # fmt: skip
+    for symbol in ("ABCUSDT", "AAPLBUSDT"):
+        store.write(symbol, Interval.D1, frame)
+    (tmp_path / "universe").mkdir()
+    (tmp_path / "universe" / "1d.json").write_text(
+        json.dumps({"excluded": [{"symbol": "AAPLBUSDT", "reason": "tokenized stock or ETF"}]})
+    )
+    got = ts.load_spot(tmp_path, datetime(2026, 12, 1, tzinfo=UTC))
+    assert set(got) == {"ABC"}
