@@ -997,6 +997,31 @@ from 2026-11-16) is the test that's left.
     best event. Part 2, the forward watch in the note, was closed unbuilt by Luke on this
     result (2026-12-01). This note and findings 45's and 46's rejected (Luke, 2026-12-01).
 
+48. **Straddles lose in the volatile regime, more than on other weeks: options already
+    price it, and then some: KILL (2026-12-01, note do-straddles-pay-in-the-volatile-regime,
+    `kestrel option-study vol-straddle`; hypothetical, we have no route to options; a
+    study, not a trial).** A 7-day at-the-money straddle on BTC and ETH bought each Sunday
+    close, priced by Black-Scholes at Deribit's DVOL plus 1 point, with Deribit's fees, held
+    to expiry; 234 Sundays, 2021-05 to 2025-10:
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. At least 30 signal Sundays (the coin's regime volatile) | 53 Sundays, 65 straddles | Pass |
+    | 2. Signal straddles pay, 95% interval above zero | -27.4% of the premium, [-43.1%, -10.9%] | **Fail** |
+    | 3. Beat other Sundays, P at least 90% | other -13.5%; P 7.9% | **Fail** |
+
+    By the note's rule this is KILL. The regime does predict bigger moves (realised
+    volatility 69% a year on signal weeks against 57% on others), but option prices rise
+    further (DVOL 89 against 67), so a buyer pays more for the volatility than in calm weeks.
+    Across all Sundays a straddle buyer lost 15.5% of the premium a week (median -35.2%; 42%
+    lost more than half): implied volatility (DVOL 70) above what followed (59), the variance
+    risk premium, as the note's outside evidence said. The 4h model's warnings were worse
+    still (-32.5%). Deciding nothing: at DVOL x 1.1, -33.9% on signal weeks; without the
+    1-point ask, -26.4%; without the best Sunday, -30.9%; BTC -29.6%, ETH -30.0%. The other
+    side of this trade, selling straddles in the volatile regime, earned what buyers lost;
+    that is the variance risk premium, paid for carrying crash risk, and would need options
+    and a short-volatility note: a lead, never a finding.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1124,6 +1149,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
 | Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46); rejected (Luke) |
 | Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47); part 2 closed unbuilt; rejected (Luke) |
+| Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
