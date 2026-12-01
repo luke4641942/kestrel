@@ -343,6 +343,8 @@ STUDIES = {
     "study:short-monitoring-tag": "kestrel short-study monitoring-tag",
     # Do crowded shorts predict squeezes (Luke, 2026-11-30): drafted before its code exists.
     "study:crowded-shorts": "kestrel event-study crowded-shorts",
+    # Crowded shorts split by BTC's regime (Luke, 2026-12-01): drafted before its code exists.
+    "study:crowded-shorts-regime": "kestrel event-study crowded-shorts-regime",
 }
 """Raw-effect studies a note can name instead of a strategy: a question measured before any
 trading rule exists. A backtest refuses them; each runs through its own command."""
