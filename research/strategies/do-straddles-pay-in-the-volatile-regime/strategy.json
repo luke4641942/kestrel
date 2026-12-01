@@ -1,0 +1,28 @@
+{
+  "slug": "do-straddles-pay-in-the-volatile-regime",
+  "name": "Do straddles pay in the volatile regime",
+  "created_at": "2026-12-01T02:16:54.433802+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-01T02:16:54.433802+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-01T02:23:47.926980+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-01T02:26:08.865691+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-01T02:32:02.603857+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-01): signal straddles -27.4% of premium a week [-43.1%, -10.9%], below other weeks (-13.5%; P 7.9%, 90% needed); options price the volatile regime and more (DVOL 89 vs realised 69); findings 48."
+    }
+  ]
+}

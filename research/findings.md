@@ -1020,7 +1020,7 @@ from 2026-11-16) is the test that's left.
     1-point ask, -26.4%; without the best Sunday, -30.9%; BTC -29.6%, ETH -30.0%. The other
     side of this trade, selling straddles in the volatile regime, earned what buyers lost;
     that is the variance risk premium, paid for carrying crash risk, and would need options
-    and a short-volatility note: a lead, never a finding.
+    and a short-volatility note: a lead, never a finding. Note rejected (Luke, 2026-12-01).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1149,7 +1149,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
 | Study: crowded shorts by BTC's regime (kill test on seen events) | Findings 45's 360 events | Filter on: excess -3.35% an event [-7.06%, +1.01%], net -3.59%, worse than filter off (-0.33%; P 10%); crashes 13.2% vs 5.1% for controls. 3+ events a date: 8 dates, INSUFFICIENT | KILL (findings 46); rejected (Luke) |
 | Study: many crowded shorts on one day, part 1 (information) | 191 perps, 2021-12 to 2025-10 | 13 many-dates (INSUFFICIENT); the 5 new dates: excess -6.07% [-13.21%, -0.47%], net -3.30%: contradicted; the seen +31.6% was one date (2025-04-19, ALPACA's delisting squeeze) | Information only (findings 47); part 2 closed unbuilt; rejected (Luke) |
-| Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48) |
+| Study: straddles in the volatile regime (hypothetical, options) | BTC, ETH 7-day ATM, Sundays 2021-05 to 2025-10, priced at DVOL + 1 point with Deribit fees | Signal weeks -27.4% of premium [-43.1%, -10.9%]; other weeks -13.5% (P 7.9%); all weeks -15.5%: DVOL 89 vs realised 69 in volatile weeks | KILL (findings 48); rejected (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
