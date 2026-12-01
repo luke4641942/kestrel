@@ -93,7 +93,9 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
       stale data stops a run without halting; `kestrel kill` sells to cash and halts.
       A halt is a prompt to look, not a verdict (limits kept, 2026-11-26): some strategies
       cross the limits in their own backtests, so a halt in a crash is expected; resume once
-      the account matches its model replay.
+      the account matches its model replay. `kestrel paper halt-odds` (2026-12-01,
+      `kestrel.validation.halts`) gives each account's chance of a halt within a year, from its
+      backtest resampled, so a halt can be read as expected or a surprise.
       A live account that was behind records missed days (no trade) and trades the latest.
       `kestrel.execution.tracking` compares an account with its sim replay (decisions must
       match). A basket strategy (G1) trades through the portfolio engine's own day step

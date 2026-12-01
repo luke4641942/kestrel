@@ -13,6 +13,8 @@ from typer.testing import CliRunner
 from kestrel.cli import app
 from kestrel.validation import halts
 
+REPO_CONFIG = str(Path(__file__).resolve().parents[1] / "kestrel.toml")
+
 
 def test_a_fall_over_the_daily_limit_between_marks_trips_it() -> None:
     got = halts.walk([0.01, -0.16, 0.02], 0.15, 0.5)
@@ -58,7 +60,9 @@ def test_calm_returns_rarely_halt_and_wild_ones_almost_always_do() -> None:
 
 def test_the_command_lists_every_account(tmp_path: Path) -> None:
     (tmp_path / "paper").mkdir()
-    got = CliRunner().invoke(app, ["paper", "halt-odds", "--data-dir", str(tmp_path)])
+    got = CliRunner().invoke(
+        app, ["paper", "halt-odds", "--data-dir", str(tmp_path), "--config", REPO_CONFIG]
+    )
     assert got.exit_code == 0
     assert "Halt odds" in got.output
     assert "15%" in got.output
