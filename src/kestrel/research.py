@@ -341,6 +341,8 @@ STUDIES = {
     "study:short-perp-listing": "kestrel short-study perp-listing",
     # Shorting the Monitoring Tag (Luke, 2026-11-30, delisting deep research): hypothetical.
     "study:short-monitoring-tag": "kestrel short-study monitoring-tag",
+    # Do crowded shorts predict squeezes (Luke, 2026-11-30): drafted before its code exists.
+    "study:crowded-shorts": "kestrel event-study crowded-shorts",
 }
 """Raw-effect studies a note can name instead of a strategy: a question measured before any
 trading rule exists. A backtest refuses them; each runs through its own command."""
