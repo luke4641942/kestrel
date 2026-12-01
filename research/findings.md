@@ -892,6 +892,32 @@ from 2026-11-16) is the test that's left.
     of 97 tagged coins had no perp at all, so a short was rarely available anyway. Note rejected
     (Luke, 2026-11-30).
 
+44. **Fully in, window by window: no better than the full rule out of sample; its extra
+    return is extra exposure in one window (2026-12-01; 4 trials, information only, run
+    at Luke's request under note paper-trading-the-btc-regime-rule-fully-in-on, whose
+    forward test is unchanged).** `kestrel walk-forward` with one fixed setting each
+    (nothing chosen: 24-month training, 6-month test windows), the ablation's variant (c)
+    (`vol_sizing=0`) against the full rule (`vol_sizing=1`), on the same periods as
+    findings 29 (ETH 2020-01, SOL 2020-08, to 2025-10), after costs:
+
+    | | ETH fully in | ETH full rule | SOL fully in | SOL full rule |
+    |---|---|---|---|---|
+    | Out-of-sample Sharpe (test windows joined) | 0.51 | 0.51 | 1.44 | 1.55 |
+    | Return over the test windows | +56% | +50% | +794% | +371% |
+    | Windows beating holding's Sharpe | 3 of 7 | 3 of 7 | 4 of 6 | 5 of 6 |
+    | Holding (Sharpe, return) | 0.19, -32% | | 0.97, +307% | |
+
+    The Sharpe is the same on ETH and lower on SOL, so sizing by volatility gives nothing
+    away on a risk basis. Fully in's larger SOL return comes almost all from one window
+    (2023-08 to 2024-02: +339% against +149%, holding +309%); it lost more in the bad
+    windows (ETH 2022-07 to 2023-01: -19.1% against -13.2%; SOL 2023-02 to 2023-08: -10.5%
+    against +1.2%). This is findings 29 again, window by window: the same in-or-out
+    decisions, more money on each, so more return and deeper falls at about the same
+    Sharpe. The windows are compared with holding at full size; a Sharpe doesn't change
+    with exposure, so that comparison is fair for Sharpe, not for return. It is the same
+    searched data the variant was picked from, so it can't support the variant, only show
+    where its gain came from. Crypto pool 918 trials, luck bar 2.26; 922 across all pools.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1015,6 +1041,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
+| BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
