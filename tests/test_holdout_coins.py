@@ -138,3 +138,23 @@ def test_the_command_needs_a_planned_frozen_note(tmp_path: Path) -> None:
     unfrozen = runner.invoke(app, ["holdout-coins", "--research", SLUG, *args])
     assert unfrozen.exit_code == 1
     assert not HoldoutLog(tmp_path).used(SLUG)
+
+
+def test_a_recorded_test_lists_as_one_coin_records_for_the_api(tmp_path: Path) -> None:
+    from kestrel.api.models import HoldoutOut
+
+    log = HoldoutLog(tmp_path)
+    got = run(plan(("A", "BAD", "C")), {
+        ("mine", "A"): result("A", 0.1, -0.3), ("rival", "A"): result("A", 0.0, -0.3),
+        ("mine", "C"): result("C", 0.0, -0.3, exposure=0.0),
+        ("rival", "C"): result("C", 0.0, -0.3),
+    })  # fmt: skip
+    hc.record(log, "a-note", 1, got)
+    rows = [row for r in log.records() for row in hc.as_rows(r)]
+    assert [r["symbol"] for r in rows] == ["A", "C"]  # BAD wasn't scored
+    out = [HoldoutOut.model_validate(r) for r in rows]
+    assert out[0].passes
+    assert out[0].edge_passes
+    assert out[0].falling_year
+    assert not out[1].passes  # never in fails A, though its return ties
+    assert hc.as_rows({"research": "x"}) == [{"research": "x"}]  # a one-coin record as it is

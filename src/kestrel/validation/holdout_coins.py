@@ -28,6 +28,7 @@ from typing import Any
 import polars as pl
 
 from kestrel.atomic import write_atomically
+from kestrel.validation import rules
 from kestrel.validation.holdout import HoldoutLog, HoldoutResult
 
 
@@ -245,3 +246,36 @@ def format_result(r: Result) -> str:
         "that does too."
     )
     return "\n".join(lines)
+
+
+def as_rows(doc: dict[str, Any]) -> list[dict[str, Any]]:
+    """A recorded test as one-coin holdout records (the shape kestrel.validation.holdout
+    writes), one per scored coin: how the API lists it. A coin's ``passes`` is count A's
+    (a coin never in fails it); unscored coins are left out."""
+    if doc.get("kind") != "coins":
+        return [doc]
+    out = []
+    for c in doc["coins"]:
+        mine = c.get("mine")
+        if mine is None:
+            continue
+        held, own = mine["held"], mine["mine"]
+        falling = held["sharpe"] is None or held["sharpe"] <= 0
+        edge = (
+            own["total_return"] > mine["matched_return"]
+            if falling
+            else own["sharpe"] is not None and own["sharpe"] >= (held["sharpe"] or 0.0)
+        )
+        out.append(
+            {
+                "research": doc["research"],
+                "version": doc["version"],
+                "recorded_at": doc["recorded_at"],
+                **mine,
+                "falling_year": falling,
+                "edge_passes": edge,
+                "drawdown_passes": own["max_drawdown"] >= -rules.MAX_DRAWDOWN,
+                "passes": bool(c["a"]),
+            }
+        )
+    return out

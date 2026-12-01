@@ -674,7 +674,9 @@ def create_app(
     def list_holdout() -> list[HoldoutOut]:
         """Every holdout test ever recorded, newest first. Read-only: holdout tests run only
         from the CLI, once per frozen note."""
-        found = HoldoutLog(data_dir).records()
+        from kestrel.validation.holdout_coins import as_rows
+
+        found = [row for r in HoldoutLog(data_dir).records() for row in as_rows(r)]
         found.sort(key=lambda r: r["recorded_at"], reverse=True)
         return [HoldoutOut.model_validate(r) for r in found]
 
