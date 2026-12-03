@@ -77,6 +77,10 @@ class TrendVolTarget:
         """Votes beyond the three trends; none here (see TrendVolTargetStablecoin)."""
         return []
 
+    def _volatility(self, log_return: pl.Expr, window: int) -> pl.Expr:
+        """Per-bar volatility over ``window`` bars: the standard deviation of log returns."""
+        return log_return.rolling_std(window)
+
     def _decide(self, bars: pl.DataFrame) -> pl.DataFrame:
         if bars.height < 2:
             zeros = pl.Series([0.0] * bars.height, dtype=pl.Float64)
@@ -93,7 +97,9 @@ class TrendVolTarget:
         votes = [(close > close.shift(bars_for(days))).cast(pl.Float64) for days in self.lookbacks]
         votes += self._extra_votes(bars)
         log_return = (close / close.shift(1)).log()
-        vol = log_return.rolling_std(bars_for(self.vol_days)) * math.sqrt(DAYS_PER_YEAR * per_day)
+        vol = self._volatility(log_return, bars_for(self.vol_days)) * math.sqrt(
+            DAYS_PER_YEAR * per_day
+        )
         # A shift into the start of the data is null, so the vote is null until it fills.
         ready = close.shift(bars_for(max(self.lookbacks))).is_not_null() & vol.is_not_null()
         for extra in self._extra_votes(bars):
@@ -119,3 +125,18 @@ class TrendVolTargetStablecoin(TrendVolTarget):
         if FEATURE not in bars.columns:
             raise ValueError(f"{self.name} needs the {FEATURE} feature attached to its bars")
         return [pl.col(FEATURE)]
+
+
+class TrendDownsideVol(TrendVolTarget):
+    """Trend-vol-target sized by downside volatility (note: sizing-trend-vol-target-by-downside-
+    volatility): the root mean square of the window's negative log returns (positive ones count
+    as zero), times sqrt(2) so a symmetric market reads about the same as the standard deviation.
+    Up days no longer shrink the position; only falls do. Everything else is trend-vol-target."""
+
+    def __init__(self, symbol: str = "BTCUSDT", **params: int) -> None:
+        super().__init__(symbol, **params)
+        self.name += ", downside vol"
+
+    def _volatility(self, log_return: pl.Expr, window: int) -> pl.Expr:
+        down = pl.when(log_return < 0).then(log_return).otherwise(0.0)
+        return (down.pow(2).rolling_mean(window)).sqrt() * math.sqrt(2)

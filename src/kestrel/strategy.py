@@ -66,7 +66,7 @@ from kestrel.strategies.squeeze import SqueezeBreakout
 from kestrel.strategies.stablecoin_hold import StablecoinHold, StablecoinVolHold
 from kestrel.strategies.structure import StructurePullback
 from kestrel.strategies.tori import ToriTrendline
-from kestrel.strategies.trend import TrendVolTarget, TrendVolTargetStablecoin
+from kestrel.strategies.trend import TrendDownsideVol, TrendVolTarget, TrendVolTargetStablecoin
 from kestrel.strategies.trend_basket import TrendBasket
 from kestrel.strategies.trend_trio import TrendTrio, TrioHold
 from kestrel.strategies.trendlines import (
@@ -459,6 +459,21 @@ STRATEGIES: dict[str, StrategySpec] = {
                 Param("mid_days", 60, 20, 180, "Middle trend lookback, in days"),
                 Param("slow_days", 120, 60, 365, "Longest trend lookback, in days"),
                 Param("vol_days", 30, 10, 90, "Days of returns that measure volatility"),
+                Param("target_vol_pct", 50, 10, 150, "Annual volatility to size towards, in %"),
+            ),
+            warmup=_lookback("slow_days", "vol_days"),
+        ),
+        StrategySpec(
+            "trend-downside-vol",
+            "research",
+            "Trend-vol-target sized by downside volatility: only falling days shrink the "
+            "position. Research: runs only through its frozen note.",
+            TrendDownsideVol,
+            (
+                Param("fast_days", 20, 5, 60, "Shortest trend lookback, in days"),
+                Param("mid_days", 60, 20, 180, "Middle trend lookback, in days"),
+                Param("slow_days", 120, 60, 365, "Longest trend lookback, in days"),
+                Param("vol_days", 30, 10, 90, "Days of returns that measure downside volatility"),
                 Param("target_vol_pct", 50, 10, 150, "Annual volatility to size towards, in %"),
             ),
             warmup=_lookback("slow_days", "vol_days"),

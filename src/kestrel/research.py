@@ -353,6 +353,10 @@ STUDIES = {
     "study:short-monitoring-tag-2": "kestrel short-study monitoring-tag-2",
     # VWAP's direction in volatile spells (Luke, 2026-12-03): drafted before its code exists.
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
+    # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
+    "study:beta-continuation": "kestrel direction-study beta-continuation",
+    "study:absorbed-buying": "kestrel direction-study absorbed-buying",
+    "study:market-negative-funding": "kestrel direction-study negative-funding",
 }
 """Raw-effect studies a note can name instead of a strategy: a question measured before any
 trading rule exists. A backtest refuses them; each runs through its own command."""
