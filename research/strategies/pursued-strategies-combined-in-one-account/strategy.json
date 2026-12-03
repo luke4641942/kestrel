@@ -1,0 +1,28 @@
+{
+  "slug": "pursued-strategies-combined-in-one-account",
+  "name": "Pursued strategies combined in one account",
+  "created_at": "2026-12-03T12:55:50.690697+00:00",
+  "status": "paper",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T12:55:50.690697+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T13:01:55.722996+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T13:03:44.659063+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "paper",
+      "at": "2026-12-03T13:13:56.376496+00:00",
+      "reason": "Earned its paper account by its rule (findings 58): Sharpe 1.68 vs 1.07 BTC and 1.65 G1 alone, drawdown -38%; luck 7%, walk-forward 4 of 8. Opened as testnet account pmix (Luke, 2026-12-03)."
+    }
+  ]
+}

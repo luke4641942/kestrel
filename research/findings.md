@@ -1331,7 +1331,35 @@ from 2026-11-16) is the test that's left.
     has spent its holdout, so this is in-sample; G1's weights are re-targeted daily here
     rather than drifting between Sundays; SOL's sleeve sits in cash until its warm-up fills.
     By the note's rule (test 1 and the added test pass) it earns a combined paper account
-    beside the separate ones; that waits for Luke.
+    beside the separate ones; opened 2026-12-03 as testnet account pmix (Luke).
+
+59. **A bigger account would not have changed any basket verdict: at 5,000 USDT every Sharpe
+    is the same to two decimals and 0 of 8 verdicts move (2026-12-03, note
+    does-the-5-usdt-minimum-distort-the-basket, `kestrel min-order-study`; a study, not a
+    trial).** Luke asked whether more capital would let failed ideas work. Costs here are
+    percentages, so the only thing account size changes is which orders fall under Binance's
+    5 USDT minimum. Eight basket strategies and the comparisons they were judged against,
+    re-run with today's code at their own cash and at 5,000 USDT, unsaved:
+
+    | Pair | Sharpe at 330 / 5,000 | Comparison | Refused orders at 330 / 5,000 | Beats it |
+    |---|---|---|---|---|
+    | trend-basket, top 10 | 0.70 / 0.70 | large-basket top 10, 0.55 | 14 / 0 | yes, both |
+    | high-anchor | 0.78 / 0.78 | large-basket top 20, 0.36 | 10 / 9 | yes, both |
+    | low-vol-3 | 0.83 / 0.83 | large-basket top 20, 0.25 | 10 / 2 | yes, both |
+    | xs-momentum, top 3 | 0.34 / 0.34 | BTC held, 1.07 | 22 / 5 | no, both |
+    | eth-btc-value | 0.55 / 0.55 | btc-eth-half, 0.70 | 34 / 0 | no, both |
+    | vol-continuation-15 | 1.16 / 1.16 | own-15-basket, 0.76 | 18 / 23 | yes, both |
+    | G1 (pursued) | 1.57 / 1.57 | own-8-basket, 1.08 / 1.07 | 0 / 0 | yes, both |
+    | trend-trio (watch, 990) | 1.61 / 1.61 | trio-hold, 1.31 | 0 / 0 | yes, both |
+
+    The refused orders were small sells of drift (a few USDT), so leaving them undone barely
+    moved anything; the orders still refused at 5,000 are dust (rounding remainders worth
+    0.00 USDT, checked on vol-continuation-15), which no account size would fill. The baskets that "beat" their comparison here failed on other
+    tests (drawdowns, BTC held, luck, walk-forward), which size doesn't touch. Today's code
+    refuses far fewer orders than the saved runs did (high-anchor 214 then, 10 now; the
+    warm-up, findings 33, removed most), so findings 5's "13.6% of orders below the minimum"
+    no longer describes the engine. Answer: account size is not a reason to revisit any of
+    these; it would only matter for designs holding more coins than 3, a new setting each.
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1471,7 +1499,8 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
 | Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
 | Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; rejected (Luke, 2026-12-03), holdout year unread (findings 57) |
-| The pursued strategies in one account (pursued-mix) | BTC, ETH, SOL + G1's 8 coins, 1d 2020-25 | Sharpe 1.68 vs 1.07 BTC, 1.17 own-8-basket, 1.65 G1 alone; drawdown -38%; luck 7%, walk-forward 4 of 8 by hand | Earns a combined paper account by its rule (findings 58); waiting on Luke |
+| The pursued strategies in one account (pursued-mix) | BTC, ETH, SOL + G1's 8 coins, 1d 2020-25 | Sharpe 1.68 vs 1.07 BTC, 1.17 own-8-basket, 1.65 G1 alone; drawdown -38%; luck 7%, walk-forward 4 of 8 by hand | Paper: testnet account pmix from 2026-12-03 (Luke; findings 58) |
+| Study: does the 5 USDT minimum distort the basket results | 8 basket pairs, re-run at own cash and 5,000 USDT | Every Sharpe unchanged to two decimals; 0 of 8 verdicts change | Account size isn't a reason to revisit them (findings 59) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.

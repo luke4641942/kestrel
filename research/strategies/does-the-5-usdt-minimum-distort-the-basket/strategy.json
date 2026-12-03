@@ -1,0 +1,23 @@
+{
+  "slug": "does-the-5-usdt-minimum-distort-the-basket",
+  "name": "Does the 5 USDT minimum distort the basket results",
+  "created_at": "2026-12-03T13:02:34.779978+00:00",
+  "status": "backtested",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T13:02:34.779978+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T13:11:01.913854+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T13:12:46.136333+00:00",
+      "reason": "first run on v1"
+    }
+  ]
+}
