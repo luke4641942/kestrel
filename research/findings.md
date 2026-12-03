@@ -1377,6 +1377,34 @@ from 2026-11-16) is the test that's left.
     ended near 285 USDT (-5.0%, the stablecoin ETH account's -28% the biggest loss); without
     the two stablecoin accounts, near 295 (-1.8%). Holding ETH lost 41% and SOL 49%.
 
+61. **A what-if, not a result: 300 USDT split equally across the ten paper strategies on
+    2024-12-01 would have been near 307 USDT on 2026-10-31 (+2%), or 316 (+5%) without the two
+    stablecoin accounts, against near 170 (-43%) for the same coins held in full (2026-12-04,
+    Luke's question; no new data read, no trials).** Each strategy's saved backtest from
+    2024-12-01 to 2025-10-31 is chained with its recorded holdout year (findings 60 and the
+    holdout table):
+
+    | Account | Dec 2024 to Oct 2025 | Holdout year | Total | Coin held in full |
+    |---|---|---|---|---|
+    | trend-vol-target BTC | -6.4% | -2.4% | -8.6% | -19.5% |
+    | trend-vol-target ETH | +19.7% | -7.1% | +11.2% | -39.1% |
+    | trend-vol-target SOL | -18.0% | +2.6% | -15.9% | -59.8% |
+    | G1 | -7.5% | +0.0% | -7.5% | -19.5% (BTC) |
+    | stablecoin-vol-hold BTC | +12.6% | -7.7% | +3.9% | -19.5% |
+    | stablecoin-vol-hold ETH | +8.0% | -28.2% | -22.4% | -39.1% |
+    | btc-regime-trend ETH | +41.0% | -2.0% | +38.2% | -39.1% |
+    | btc-regime-trend SOL | -10.0% | -1.7% | -11.5% | -59.8% |
+    | btc-regime fully in ETH | +58.0% | -0.1% | +57.9% | -39.1% |
+    | btc-regime fully in SOL | -18.4% | -3.8% | -21.5% | -59.8% |
+
+    It flatters: the two btc-regime ETH accounts carry almost all of the gain, and their first
+    eleven months are in-sample (the backtests the rule was chosen on); G1's holdout year
+    traded BTC and 7 unseen coins, not its paper account's 8; the month from 2026-11-01 is
+    left out rather than read outside a note. In the rising part (BTC +14%), trend-vol-target
+    and G1 on BTC lost money, the cost of being partly out. Every strategy but stablecoin ETH
+    beat its coin held in full, mostly by being out of the falls; exposure-matched holding,
+    the pass test, is the tighter comparison.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
