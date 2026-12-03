@@ -1625,6 +1625,66 @@ def _volatile_vwap(symbols: list[str], data_dir: Path, cfg: Config) -> str:
     return vv.format_result(list(pooled), a, b, extra)
 
 
+MIN_ORDER_NOTE = "does-the-5-usdt-minimum-distort-the-basket"
+
+
+@app.command("min-order-study")
+def min_order_study(
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """Does the 5 USDT minimum distort the basket results? Each fixed pair (a saved run and
+    its comparison) re-run at its own cash and at 5,000 USDT, unsaved, from the frozen note
+    (kestrel.studies.min_orders). A study, not a trial."""
+    from decimal import Decimal
+
+    from kestrel.backtest.runs import RunRequest, RunStore, execute
+    from kestrel.data.binance_vision import Month
+    from kestrel.studies import min_orders as mo
+
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(MIN_ORDER_NOTE)
+        if note.implementation != "study:min-orders":
+            raise ValueError(f"{MIN_ORDER_NOTE} names {note.implementation}, not study:min-orders")
+        cfg = load_config(config)
+        runs = RunStore(data_dir)
+        bars = ParquetStore(data_dir)
+
+        def once(run_id: str, cash: Decimal) -> tuple[Any, Decimal]:
+            meta = runs.load(run_id).meta
+            used = cash or Decimal(meta["initial_cash"])
+            request = RunRequest(
+                strategy=meta["strategy"], symbol=meta["symbol"],
+                interval=Interval(meta["interval"]), start=Month.parse(meta["start"]),
+                end=Month.parse(meta["end"]), initial_cash=used,
+                params={k: int(v) for k, v in (meta.get("params") or {}).items()},
+            )  # fmt: skip
+            return execute(request, bars, cfg), used
+
+        def side(m: Any) -> mo.Side:
+            return mo.Side(float(m.sharpe), int(m.rejections), int(m.trades))
+
+        def rerun(run_id: str, against: str, cash: Decimal) -> tuple[mo.Side, mo.Side, Decimal]:
+            mine, used = once(run_id, cash)
+            if against == mo.BTC_HELD:
+                other = side(mine.benchmark_metrics)
+            else:
+                theirs, _ = once(against, used)
+                other = side(theirs.metrics)
+            return side(mine.metrics), other, used
+
+        report = mo.format_result(mo.run(rerun))
+    except (ConfigError, ValueError, OSError, KeyError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    typer.echo(report)
+
+
 @app.command("direction-study")
 def direction_study(
     name: Annotated[

@@ -355,6 +355,7 @@ STUDIES = {
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
     "study:beta-continuation": "kestrel direction-study beta-continuation",
+    "study:min-orders": "kestrel min-order-study",
     "study:absorbed-buying": "kestrel direction-study absorbed-buying",
     "study:market-negative-funding": "kestrel direction-study negative-funding",
 }

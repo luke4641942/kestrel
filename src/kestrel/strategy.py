@@ -56,6 +56,9 @@ from kestrel.strategies.monthly_rotation import (
 from kestrel.strategies.order_flow import OrderFlow
 from kestrel.strategies.pattern_macd import PatternMacd
 from kestrel.strategies.pivots import PivotReversal
+from kestrel.strategies.pursued_mix import ASSETS as PURSUED_ASSETS
+from kestrel.strategies.pursued_mix import WARMUP_DAYS as PURSUED_WARMUP
+from kestrel.strategies.pursued_mix import PursuedMix
 from kestrel.strategies.regime import TrendVolTargetRegime, TrendVolTargetRegime4h
 from kestrel.strategies.reversal import DropReversal
 from kestrel.strategies.rotation import DualMomentum
@@ -1064,6 +1067,17 @@ STRATEGIES: dict[str, StrategySpec] = {
             ),
             universe=True,
             features=("stablecoins_up",),
+        ),
+        StrategySpec(
+            "pursued-mix",
+            "research",
+            "The pursued strategies in one account: trend-vol-target on BTC, ETH and SOL and G1 "
+            "(btc-rotation-8), a quarter of equity each, netted per coin each day. Research: "
+            "runs only through its frozen note.",
+            PursuedMix,
+            universe=True,
+            assets=PURSUED_ASSETS,
+            warmup=_lookback(floor=PURSUED_WARMUP),
         ),
         StrategySpec(
             "trend-trio",
