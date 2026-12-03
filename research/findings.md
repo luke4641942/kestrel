@@ -1242,6 +1242,38 @@ from 2026-11-16) is the test that's left.
     doesn't). By the note's rule it stays open; what the added data says is that v1's sign
     was the small sample.
 
+56. **After a volatility warning, a coin above its VWAP with MACD up beat what BTC explains,
+    by the frozen test; higher-beta coins did not trend more; and the pass is fragile:
+    PROCEED, with caveats (2026-12-03, note do-higher-beta-coins-trend-more-after-volatility,
+    `kestrel direction-study beta-continuation`; a study, not a trial).** Findings 52's
+    ETH/SOL lead, asked on 15 coins never used this way (BNB, DOGE, LINK, LTC, DOT, GALA,
+    ATOM, AAVE, ETC, FET, ICP, SAND, HBAR, CAKE, GRT), each with its own fitted 4h model;
+    an event is a 4h warning, the close above the day's VWAP and MACD up; outcome the next
+    week less beta times BTC's (beta over 90 days), 2021 to 2025-10:
+
+    | Test | Result | |
+    |---|---|---|
+    | 1. At least 50 event dates | 372 dates, 622 events | Pass |
+    | 2. Abnormal week above zero, P >= 90% | +1.64%, P 97% | Pass |
+    | 3. Raw week above a 0.22% round trip, P >= 90% | +2.77%, P 99% | Pass |
+    | 4. The abnormal week rises with beta | -8.67% per unit of beta, P 0% | **NO** |
+
+    By the note's rule this is PROCEED, and the answer to Luke's question is NO: the higher
+    a coin's beta, the less it beat BTC's explained move, so the ETH/SOL split was not a
+    beta effect. On non-warning days the same signal did worse than BTC explains (-0.96%,
+    671 dates), and without the MACD condition the edge halved (+0.80%).
+    Checks run after the result (information, not part of the verdict) say the pass is
+    fragile. Neighbouring events share most of their week, which resampling by date treats
+    as independent: resampled by calendar week (177 weeks) the abnormal mean is +0.48%,
+    P 66%, 95% interval [-1.55%, +2.76%]; by month, P 33%. The median event's abnormal week
+    was -1.54%, and without the top and bottom 5% of events -0.18%: a few large weeks carry
+    the mean. By year +6.6% (2021), -1.4% (2022), +0.5% (2023), +2.5% (2024), -4.1% (2025).
+    And the 15 coins were chosen by volume over 2021-25, the same years tested; coins that
+    rally draw volume, so the raw returns are flattered (as G1's list was). Lesson for the
+    method: with overlapping weekly outcomes, a date bootstrap overstates confidence;
+    findings 54's near-miss used the same method. A strategy note from this would need
+    week- or month-block statistics and data nobody has seen.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1378,6 +1410,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Trend-vol-target sized by downside volatility | BTC, ETH, SOL 2020-25; BTC Coinbase 2015-17 | Sharpe 1.264/1.328/1.713 vs 1.237/1.287/1.576 in-sample; 2.441 vs 2.554 on unseen Coinbase BTC, below holding there | FAIL (findings 53); rejected (Luke) |
 | Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54); rejected (Luke) |
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); kept open (Luke) |
+| Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats (findings 56) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
