@@ -529,3 +529,30 @@ decision = "drop"
 decided = 2026-11-21
 reason = "Dropped (Luke, 2026-11-21). Tested at Luke's request (a chart pattern, a rejected family, disclosed). Long only, mechanical: buy a close above a falling line through swing highs touched 3+ times; stop at the low the break started from; no target, exit on a close below the new rising line. 2020-25: +26%, +45%, +65% (Sharpe 0.41, 0.57, 0.82) with drawdowns of -18% to -25%, but in the market only 6-10% of the time; the coin held at that same exposure did better every time (Sharpe 1.07, 1.12, 1.24) with less drawdown (about -8% for BTC at 10%). Fails test 1 on all three coins (findings 21)."
 evidence = ["tori-trades-trendline-method-long-only"]
+
+[[decision]]
+strategy = "pursued-mix"
+name = "The pursued strategies in one account"
+market = "BTC, ETH, SOL + G1's 8 coins, 1d"
+decision = "pursue"
+decided = 2026-12-03
+reason = "Pursue (Luke, 2026-12-03): next is paper trading (testnet account pmix), not a proven edge. Trend-vol-target on BTC, ETH and SOL and G1, a quarter each, netted per coin. 2020-01 to 2025-10 at 330 USDT: Sharpe 1.68 against 1.07 for BTC held and 1.17 for G1's 8 coins held equally, the highest in Kestrel; drawdown -38%, worst month -11%; break-even 411 bps vs 19; start dates 72%. Beat the best single sleeve (G1, 1.65) by only 0.03: the mix buys a smoother ride more than a higher Sharpe. Fails luck (deflated 7%) and walk-forward (4 of 8 windows, by hand). Every sleeve's holdout is spent, so paper trading is the only fresh test (findings 58)."
+evidence = ["pursued-strategies-combined-in-one-account"]
+
+[[decision]]
+strategy = "trend-downside-vol"
+name = "Trend-vol-target sized by downside volatility"
+market = "BTC, ETH, SOL 1d; BTC on Coinbase"
+decision = "drop"
+decided = 2026-12-03
+reason = "Dropped with its note (Luke, 2026-12-03): beat trend-vol-target on BTC, ETH and SOL (1.264, 1.328, 1.713 against 1.237, 1.287, 1.576) but not on the one run it hadn't seen, Coinbase BTC 2015-17 (2.441 against 2.554), where it also fell below holding at its exposure: the shape a fitted improvement takes (findings 53)."
+evidence = ["sizing-trend-vol-target-by-downside-volatility"]
+
+[[decision]]
+strategy = "vol-continuation-15"
+name = "Volatility-warning continuation basket"
+market = "15 alts, 1d"
+decision = "drop"
+decided = 2026-12-03
+reason = "Dropped with its note (Luke, 2026-12-03): Sharpe 1.16 against 0.76 for BTC held and its 15 coins held equally, but luck 0%, walk-forward 1 of 5, start dates 43% and drawdown -61%; 2021 made +1,240% and 2025 lost 46%, and without 2021 it returned +25% against BTC's +47% (findings 57). Rejected before its holdout year, so the 10 holdout-set coins' year stays unread."
+evidence = ["volatility-warning-continuation-basket-on-15"]

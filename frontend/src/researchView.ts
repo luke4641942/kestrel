@@ -23,6 +23,8 @@ export const FAMILIES: Family[] = [
       "trend-vol-target-regime",
       "trend-vol-target-stablecoin",
       "trend-vol-target-regime-4h",
+      "trend-downside-vol",
+      "pursued-mix",
       "fx:trend",
     ],
   },
@@ -41,6 +43,7 @@ export const FAMILIES: Family[] = [
       "btc-eth-rotation",
       "btc-gold-rotation",
       "eth-btc-value",
+      "vol-continuation-15",
     ],
   },
   {

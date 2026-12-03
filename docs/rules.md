@@ -171,7 +171,8 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   2018-25, whose coin list is survivorship-biased). btc-regime-trend on ETH and SOL was
   pursued from 2026-11-16 (passed its confirmation on unsearched coins and every scorecard
   test but luck) and moved to watch on 2026-12-01 (Luke): it failed its holdout year on ten
-  untouched coins (findings 49); its paper accounts keep running. The holdout is spent
+  untouched coins (findings 49); its paper accounts keep running. The four pursued strategies in one account (pursued-mix,
+  a quarter each) were pursued on 2026-12-03 (Luke; findings 58). The holdout is spent
   for BTC, ETH and SOL. A rejected *note* stays rejected; the decision file is the separate
   "what do we do with it" layer. A finished note closes as `validated` or `paper`.
 - **Entry bar for a new idea.** Its note states who pays you and why (an economic reason,
