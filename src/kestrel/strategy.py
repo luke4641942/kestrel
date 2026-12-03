@@ -31,6 +31,7 @@ from kestrel.strategies.btc_regime import BtcRegimeAblation, BtcRegimeTrend
 from kestrel.strategies.btc_rotation import (
     CONFIRM_4,
     CONFIRM_8,
+    HOLDOUT_8,
     LARGE_4,
     LARGE_8,
     MIN_HISTORY,
@@ -38,8 +39,11 @@ from kestrel.strategies.btc_rotation import (
     BtcRegimeRotation4,
     BtcRegimeRotationConfirm4,
     BtcRegimeRotationConfirm8,
+    BtcRegimeRotationHoldout,
     BtcRegimeRotationTop8,
     OwnCoinsBasket,
+    ResidualRotation,
+    ResidualRotationHoldout,
 )
 from kestrel.strategies.choch_fvg import ChochFvg
 from kestrel.strategies.crash_rebound import CrashRebound
@@ -1204,6 +1208,60 @@ STRATEGIES: dict[str, StrategySpec] = {
             universe=True,
             assets=LARGE_4,
             warmup=_lookback("lookback_days", "btc_days", "vol_days", floor=MIN_HISTORY),
+        ),
+        StrategySpec(
+            "residual-rotation-8",
+            "research",
+            "G1's rule ranked by residual momentum (return beyond BTC's beta, over its "
+            "residuals' volatility). Research: runs only through its frozen note.",
+            ResidualRotation,
+            (
+                Param("top_n", 3, 1, 8, "Coins held"),
+                Param("lookback_days", 90, 30, 365, "Days of residual return ranked"),
+                Param("btc_days", 50, 20, 200, "BTC's moving average, days"),
+                Param("margin_pct", 3, 0, 10, "How far above its average BTC must close, %"),
+                Param("vol_days", 30, 10, 90, "Days of returns in each coin's volatility"),
+                Param("target_vol_pct", 50, 10, 100, "Annualised volatility target per slot, %"),
+            ),
+            universe=True,
+            assets=LARGE_8,
+            warmup=_lookback("lookback_days", "btc_days", "vol_days", floor=MIN_HISTORY + 1),
+        ),
+        StrategySpec(
+            "residual-rotation-h8",
+            "research",
+            "residual-rotation-8 on BTC and 7 coins whose holdout year is unread: its "
+            "holdout test only.",
+            ResidualRotationHoldout,
+            (
+                Param("top_n", 3, 1, 8, "Coins held"),
+                Param("lookback_days", 90, 30, 365, "Days of residual return ranked"),
+                Param("btc_days", 50, 20, 200, "BTC's moving average, days"),
+                Param("margin_pct", 3, 0, 10, "How far above its average BTC must close, %"),
+                Param("vol_days", 30, 10, 90, "Days of returns in each coin's volatility"),
+                Param("target_vol_pct", 50, 10, 100, "Annualised volatility target per slot, %"),
+            ),
+            universe=True,
+            assets=HOLDOUT_8,
+            warmup=_lookback("lookback_days", "btc_days", "vol_days", floor=MIN_HISTORY + 1),
+        ),
+        StrategySpec(
+            "btc-rotation-h8",
+            "research",
+            "G1's rule on BTC and 7 coins whose holdout year is unread: the residual note's "
+            "comparison in its holdout test only.",
+            BtcRegimeRotationHoldout,
+            (
+                Param("top_n", 3, 1, 8, "Coins held"),
+                Param("lookback_days", 90, 30, 365, "Days of residual return ranked"),
+                Param("btc_days", 50, 20, 200, "BTC's moving average, days"),
+                Param("margin_pct", 3, 0, 10, "How far above its average BTC must close, %"),
+                Param("vol_days", 30, 10, 90, "Days of returns in each coin's volatility"),
+                Param("target_vol_pct", 50, 10, 100, "Annualised volatility target per slot, %"),
+            ),
+            universe=True,
+            assets=HOLDOUT_8,
+            warmup=_lookback("lookback_days", "btc_days", "vol_days", floor=MIN_HISTORY + 1),
         ),
         StrategySpec(
             "btc-rotation-8c",

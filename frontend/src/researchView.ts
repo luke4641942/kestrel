@@ -44,6 +44,7 @@ export const FAMILIES: Family[] = [
       "btc-gold-rotation",
       "eth-btc-value",
       "vol-continuation-15",
+      "residual-rotation-8",
     ],
   },
   {

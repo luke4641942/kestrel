@@ -67,6 +67,11 @@ class BtcRegimeRotation:
         """The panel rows it may rank: its fixed coin set."""
         return panel.filter(pl.col("symbol").is_in(self.coins))
 
+    def _score(self, coins: pl.DataFrame) -> pl.DataFrame:
+        """Adds ``_r``, the ranking score: the ``lookback_days`` return (sorted by time)."""
+        close = pl.col("close")
+        return coins.with_columns(_r=(close / close.shift(self.lookback)).over(BY) - 1)
+
     def _members(self, panel: pl.DataFrame) -> pl.DataFrame | None:
         """(open_time, symbol) each Sunday may hold, beyond the fixed set; None: no limit."""
         return None
@@ -77,8 +82,7 @@ class BtcRegimeRotation:
             return no_decisions()
         require_daily(panel, self.name)
         close = pl.col("close")
-        scored = coins.sort("open_time").with_columns(
-            _r=(close / close.shift(self.lookback)).over(BY) - 1,
+        scored = self._score(coins.sort("open_time")).with_columns(
             _age=pl.int_range(1, pl.len() + 1).over(BY),
             _vol=close.log().diff().rolling_std(self.vol_days, min_samples=self.vol_days).over(BY)
             * math.sqrt(365),
@@ -135,10 +139,8 @@ class BtcRegimeRotation:
     def _ranked(self, panel: pl.DataFrame, at: datetime) -> list[str]:
         close = pl.col("close")
         scored = (
-            panel.filter(pl.col("symbol").is_in(self.coins))
-            .sort("open_time")
+            self._score(panel.filter(pl.col("symbol").is_in(self.coins)).sort("open_time"))
             .with_columns(
-                _r=(close / close.shift(self.lookback)).over(BY) - 1,
                 _age=pl.int_range(1, pl.len() + 1).over(BY),
                 _vol=close.log().diff().rolling_std(self.vol_days, min_samples=self.vol_days)
                 .over(BY),
@@ -236,3 +238,65 @@ class BtcRegimeRotationTop8(BtcRegimeRotation):
     def _members(self, panel: pl.DataFrame) -> pl.DataFrame:
         basket = weekly_basket(panel, self.BASKET, MIN_HISTORY, self.MIN_VOLUME_MUSD)
         return basket.select("open_time", "symbol")
+
+
+# Residual momentum (note: residual momentum in G1's rule; 2026-12-04). One change to G1: the
+# ranking. The holdout set is BTC and the 7 most-traded coins (median daily quote volume in
+# 2025-10) of the 10 whose holdout year is unread (vol_continuation.COINS_10), fixed before any
+# holdout price was read.
+BETA_DAYS = 365
+HOLDOUT_8 = (
+    "BTCUSDT", "HBARUSDT", "AAVEUSDT", "DOTUSDT", "FETUSDT", "ICPUSDT", "ETCUSDT", "GALAUSDT",
+)  # fmt: skip
+
+
+class ResidualRotation(BtcRegimeRotation):
+    """G1 ranked by residual momentum (Blitz, Huij and Martens 2011, on BTC as the market):
+    at each close, regress each coin's daily log returns on BTC's over the last
+    ``BETA_DAYS`` days (alpha and beta); its residuals over the last ``lookback_days`` use
+    that alpha and beta; the score is their sum over their standard deviation. BTC's
+    residual is zero by construction, so it scores 0: another coin outranks it only with
+    positive residual momentum. Everything else is G1's."""
+
+    label = "8 large coins, residual momentum"
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self.name = self.name.replace(f"by {self.lookback}d", f"by {self.lookback}d residual")
+
+    def _score(self, coins: pl.DataFrame) -> pl.DataFrame:
+        w, n = BETA_DAYS, self.lookback
+        ret = pl.col("close").log().diff().over(BY)
+        frame = coins.with_columns(_ret=ret)
+        btc = frame.filter(pl.col("symbol") == BTC).select("open_time", _b=pl.col("_ret"))
+        r, b = pl.col("_ret"), pl.col("_b")
+
+        def mean(x: pl.Expr, k: int) -> pl.Expr:
+            return x.rolling_mean(k, min_samples=k).over(BY)
+
+        beta = (mean(r * b, w) - mean(r, w) * mean(b, w)) / (mean(b * b, w) - mean(b, w) ** 2)
+        scored = frame.join(btc, on="open_time", how="left").with_columns(_beta=beta)
+        alpha = mean(r, w) - pl.col("_beta") * mean(b, w)
+        total = (mean(r, n) - alpha - pl.col("_beta") * mean(b, n)) * n
+        var = (
+            mean(r * r, n) - mean(r, n) ** 2
+            + pl.col("_beta") ** 2 * (mean(b * b, n) - mean(b, n) ** 2)
+            - 2 * pl.col("_beta") * (mean(r * b, n) - mean(r, n) * mean(b, n))
+        )  # fmt: skip
+        sd = var.clip(lower_bound=0).sqrt()
+        score = pl.when(sd > 1e-12).then(total / sd).otherwise(None)
+        return scored.with_columns(
+            _r=pl.when(pl.col("symbol") == BTC).then(pl.lit(0.0)).otherwise(score)
+        ).drop("_ret", "_b", "_beta")
+
+
+class ResidualRotationHoldout(ResidualRotation):
+    coins = HOLDOUT_8
+    label = "BTC and 7 unread coins, residual momentum"
+
+
+class BtcRegimeRotationHoldout(BtcRegimeRotation):
+    """Plain G1 on the residual note's holdout set: its comparison there."""
+
+    coins = HOLDOUT_8
+    label = "BTC and 7 unread coins"
