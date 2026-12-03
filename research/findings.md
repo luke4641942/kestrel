@@ -1303,7 +1303,8 @@ from 2026-11-16) is the test that's left.
     trials, not the note's 3. The note's own rule rejects it only if test 1 fails (it didn't)
     or its holdout year fails; the holdout year on the 10 unread coins (`vol-continuation-10`
     against `own-10-basket`) has not been run. Read with findings 56: the study's edge and
-    this backtest's both rest on 2021, and the last year in each lost.
+    this backtest's both rest on 2021, and the last year in each lost. Rejected without its
+    holdout run (Luke, 2026-12-03), so those 10 coins' holdout year stays unread.
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1442,7 +1443,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54); rejected (Luke) |
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
 | Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
-| Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; holdout year not run (findings 57) |
+| Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; rejected (Luke, 2026-12-03), holdout year unread (findings 57) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.

@@ -1,0 +1,28 @@
+{
+  "slug": "volatility-warning-continuation-basket-on-15",
+  "name": "Volatility-warning continuation basket on 15 alts",
+  "created_at": "2026-12-03T12:34:40.420900+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T12:34:40.420900+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T12:40:31.589687+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T12:40:50.093528+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-03T12:47:07.247875+00:00",
+      "reason": "FAIL 4 of 8 (Luke, 2026-12-03): Sharpe 1.16 vs 0.76 held, but deflated 0%, walk-forward 1 of 5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46%, without 2021 +25% vs BTC's +47%. Holdout year not run, so the 10 coins' holdout year stays unread; findings 57."
+    }
+  ]
+}
