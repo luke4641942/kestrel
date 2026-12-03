@@ -1306,6 +1306,33 @@ from 2026-11-16) is the test that's left.
     this backtest's both rest on 2021, and the last year in each lost. Rejected without its
     holdout run (Luke, 2026-12-03), so those 10 coins' holdout year stays unread.
 
+58. **The four pursued strategies in one account: the highest Sharpe in Kestrel (1.68), a
+    -38% drawdown, and only just better than G1 alone; it earns a combined paper account by
+    its note's rule (2026-12-03, note pursued-strategies-combined-in-one-account,
+    `pursued-mix`, 1 trial).** Trend-vol-target on BTC, ETH and SOL and G1, a quarter of
+    equity each, netted per coin daily; 2020-01 to 2025-10, 330 USDT, each coin's costs:
+
+    | Test | Result | |
+    |---|---|---|
+    | 1. Edge | Sharpe 1.68 vs 1.07 for BTC held (+1,186% vs +271% at its 38% exposure); G1's 8 coins held equally 1.17 (-79% drawdown) | Pass |
+    | 2. Luck | Deflated 7% (933 trials) | FAIL |
+    | 3. Walk-forward | Nothing to choose, so the tool can't run; by hand, the mix's Sharpe beat BTC held in 4 of 8 six-month windows from 2022 (and own-8-basket in 4 of 8): not most | FAIL |
+    | 4. Start dates | 72% of 47 two-year windows | Pass |
+    | 5. Costs | Break-even 411 bps vs 19 (21.5x) | Pass |
+    | 6. Trades | 1,447 (0 refused at the minimum) | Pass |
+    | 7. Drawdown | -38% | Pass |
+    | 8. Neighbours | No settings of its own | n/a |
+    | Added: beats the best single sleeve | 1.68 vs G1 1.65 (trend-vol-target ETH 1.29, BTC 1.24, SOL 1.58 from 2020-12) | Pass, by 0.03 |
+
+    Each sleeve was re-run alone, unsaved, with today's code over the same period. What the
+    mix buys is the ride more than the Sharpe: volatility 28.5% a year, worst month -11%,
+    drawdown -38% against G1's -37% and trend-vol-target BTC's -48%, and without 2021 still
+    +362% (BTC +280%). Disclosed: the components were chosen from 930 trials and every one
+    has spent its holdout, so this is in-sample; G1's weights are re-targeted daily here
+    rather than drifting between Sundays; SOL's sleeve sits in cash until its warm-up fills.
+    By the note's rule (test 1 and the added test pass) it earns a combined paper account
+    beside the separate ones; that waits for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1444,6 +1471,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
 | Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
 | Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; rejected (Luke, 2026-12-03), holdout year unread (findings 57) |
+| The pursued strategies in one account (pursued-mix) | BTC, ETH, SOL + G1's 8 coins, 1d 2020-25 | Sharpe 1.68 vs 1.07 BTC, 1.17 own-8-basket, 1.65 G1 alone; drawdown -38%; luck 7%, walk-forward 4 of 8 by hand | Earns a combined paper account by its rule (findings 58); waiting on Luke |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
