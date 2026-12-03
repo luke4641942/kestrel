@@ -1240,7 +1240,8 @@ from 2026-11-16) is the test that's left.
     against a mean round trip of 0.39%. Across all 839 weeks the next week rose +0.89% per SD
     of taker share (information: the share itself leans up, the absorbed-down-week case
     doesn't). By the note's rule it stays open; what the added data says is that v1's sign
-    was the small sample.
+    was the small sample. Taken as enough, v2 fails tests 2 and 3; the note was rejected
+    (Luke, 2026-12-03).
 
 56. **After a volatility warning, a coin above its VWAP with MACD up beat what BTC explains,
     by the frozen test; higher-beta coins did not trend more; and the pass is fragile:
@@ -1272,7 +1273,8 @@ from 2026-11-16) is the test that's left.
     rally draw volume, so the raw returns are flattered (as G1's list was). Lesson for the
     method: with overlapping weekly outcomes, a date bootstrap overstates confidence;
     findings 54's near-miss used the same method. A strategy note from this would need
-    week- or month-block statistics and data nobody has seen.
+    week- or month-block statistics and data nobody has seen. Closed as validated (Luke,
+    2026-12-03): a lead, not a strategy.
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1409,8 +1411,8 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52); rejected (Luke) |
 | Trend-vol-target sized by downside volatility | BTC, ETH, SOL 2020-25; BTC Coinbase 2015-17 | Sharpe 1.264/1.328/1.713 vs 1.237/1.287/1.576 in-sample; 2.441 vs 2.554 on unseen Coinbase BTC, below holding there | FAIL (findings 53); rejected (Luke) |
 | Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54); rejected (Luke) |
-| Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); kept open (Luke) |
-| Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats (findings 56) |
+| Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
+| Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.

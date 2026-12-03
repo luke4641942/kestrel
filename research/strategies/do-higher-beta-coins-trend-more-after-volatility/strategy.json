@@ -1,0 +1,28 @@
+{
+  "slug": "do-higher-beta-coins-trend-more-after-volatility",
+  "name": "Do higher-beta coins trend more after volatility warnings",
+  "created_at": "2026-12-03T11:54:49.760097+00:00",
+  "status": "validated",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T11:54:49.760097+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T12:00:19.283685+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T12:21:47.325370+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "validated",
+      "at": "2026-12-03T12:32:23.844944+00:00",
+      "reason": "PROCEED by its frozen rule (Luke, 2026-12-03): 372 dates, abnormal week +1.64% (P 97% by date), raw +2.77%; higher beta trended LESS (slope -8.67%, answer NO). Fragile: by calendar week P 66%, median event -1.54%, carried by 2021/2024; coins chosen by 2021-25 volume. A lead, not a strategy; findings 56."
+    }
+  ]
+}
