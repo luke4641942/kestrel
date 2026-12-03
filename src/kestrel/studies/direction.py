@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import random
 import statistics
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -57,6 +58,13 @@ def p_greater(
 WEEK_FIRST = date(2017, 8, 1)
 WEEK_LAST = date(2020, 8, 30)
 """Weeks ending (Sunday) on or before this: findings 14 read taker flow from 2020-09."""
+V2_COINS = tuple(
+    f"{c}USDT"
+    for c in ("BNB", "EOS", "LTC", "LINK", "NEO", "ETC", "ONT", "FET", "IOTA", "ZRX", "ONG")
+)  # fmt: skip
+"""Version 2's added coins: every exploration-half coin with daily bars before 2019-03."""
+FIXED_COST = 0.0022
+"""BTC's and ETH's round trip, as version 1."""
 LOOKBACK_WEEKS = 52
 TOP = 0.8
 MIN_EVENTS = 30
@@ -71,10 +79,15 @@ class Week:
     share: float
     nxt: float | None
     """Log return over the following week."""
+    cost: float = FIXED_COST
+    """The round trip this coin pays that week (fraction)."""
 
 
-def weeks(daily: pl.DataFrame, market: str) -> list[Week]:
-    """Sunday-close weeks of seven consecutive daily bars, with their taker-buy share."""
+def weeks(
+    daily: pl.DataFrame, market: str, cost: Callable[[float | None], float] | None = None
+) -> list[Week]:
+    """Sunday-close weeks of seven consecutive daily bars, with their taker-buy share.
+    ``cost``: the round trip for a 30-day median quote volume (None: FIXED_COST)."""
     rows = daily.sort("open_time")
     t = rows["open_time"].to_list()
     c = rows["close"].to_list()
@@ -93,9 +106,10 @@ def weeks(daily: pl.DataFrame, market: str) -> list[Week]:
             if i + 7 < len(c) and t[i + 7] - t[i] == timedelta(days=7)
             else None
         )
-        out.append(
-            Week(market, t[i].date(), math.log(c[i] / c[i - 7]), sum(tb[i - 6 : i + 1]) / q, nxt)
-        )
+        median = statistics.median(qv[max(0, i - 30) : i]) if i >= 30 else None
+        trip = FIXED_COST if cost is None else cost(median)
+        share = sum(tb[i - 6 : i + 1]) / q
+        out.append(Week(market, t[i].date(), math.log(c[i] / c[i - 7]), share, nxt, trip))
     return out
 
 
@@ -129,8 +143,14 @@ class AbsorbedResult:
         )  # fmt: skip
 
     @property
+    def hurdle(self) -> float:
+        """The events' mean round trip, as a log return."""
+        costs = [w.cost for w in self.events]
+        return math.log1p(statistics.fmean(costs)) if costs else HURDLE_WEEK
+
+    @property
     def test3(self) -> bool:
-        return self.event_mean is not None and self.event_mean > HURDLE_WEEK
+        return self.event_mean is not None and self.event_mean > self.hurdle
 
     @property
     def verdict(self) -> str:
@@ -172,14 +192,15 @@ def format_absorbed(r: AbsorbedResult) -> str:
     mark = {True: "pass", False: "FAIL"}
     p = "n/a" if r.p_vs_control is None else f"{r.p_vs_control:.0%}"
     lines = [
-        "Absorbed taker buying  ·  BTC and ETH, Sunday closes 2017-08 to 2020-08  ·  flat or down "
+        f"Absorbed taker buying  ·  {len({w.market for w in r.all_weeks})} coins, Sunday closes "
+        "2017-08 to 2020-08  ·  flat or down "
         "weeks with a top-fifth taker-buy share, against the other flat or down weeks",
         "",
         f"  1. Events        {len(r.events)} weeks ({MIN_EVENTS} needed): {mark[r.test1]}",
         f"  2. Next week     events {_pct(r.event_mean)} vs control {_pct(r.control_mean)} "
         f"({len(r.controls)} weeks); P(events > control) {p}: {mark[r.test2]}",
-        f"  3. Pays          events {_pct(r.event_mean)} against a {math.expm1(HURDLE_WEEK):.2%} "
-        f"round trip: {mark[r.test3]}",
+        f"  3. Pays          events {_pct(r.event_mean)} against their mean round trip "
+        f"{math.expm1(r.hurdle):.2%}: {mark[r.test3]}",
         "",
         f"  Verdict: {r.verdict}",
         "",
@@ -193,6 +214,13 @@ def format_absorbed(r: AbsorbedResult) -> str:
             f"{_pct(statistics.fmean(ev) if ev else None)}; "
             f"control {_pct(statistics.fmean(ct) if ct else None)}"
         )
+    old = [w.nxt for w in r.events if w.market in ("BTCUSDT", "ETHUSDT") and w.nxt is not None]
+    new = [w.nxt for w in r.events if w.market not in ("BTCUSDT", "ETHUSDT") and w.nxt is not None]
+    lines.append(
+        f"    Version 1's coins (BTC, ETH): {len(old)} events, "
+        f"{_pct(statistics.fmean(old) if old else None)}; the new coins: {len(new)} events, "
+        f"{_pct(statistics.fmean(new) if new else None)}"
+    )
     xs = [w.share for w in r.all_weeks]
     ys = [w.nxt for w in r.all_weeks if w.nxt is not None]
     if len(xs) == len(ys) and len(xs) > 2:

@@ -121,3 +121,16 @@ def test_the_study_needs_its_frozen_note(tmp_path: Path) -> None:
     )  # fmt: skip
     assert got.exit_code == 1
     assert "does-absorbed-taker-buying-lead-the-next-week" in got.output
+
+
+def test_each_week_pays_its_coins_cost_and_test_3_uses_the_events_mean() -> None:
+    closes = [100.0 + k for k in range(60)]
+    got = dr.weeks(daily(closes), "ALT", lambda volume: 0.01 if volume and volume < 1e3 else 0.002)
+    later = [w for w in got if w.end > (MONDAY + timedelta(days=30)).date()]
+    assert later
+    assert all(w.cost == pytest.approx(0.01) for w in later)  # 100 a day: a thin coin
+    assert dr.weeks(daily(closes), "BTCUSDT")[0].cost == dr.FIXED_COST
+    r = dr.AbsorbedResult([dr.Week("A", date(2019, 1, 6), -0.01, 0.6, 0.005, 0.01)], [], None, [])
+    assert r.hurdle == pytest.approx(math.log1p(0.01))
+    assert not r.test3  # +0.5% doesn't pay a 1% round trip
+    assert len(dr.V2_COINS) == 11

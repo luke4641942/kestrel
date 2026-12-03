@@ -1669,12 +1669,22 @@ def direction_study(
         holdout = cfg.backtest.holdout_start
         bars = ParquetStore(data_dir)
         if name == "absorbed-buying":
+            from kestrel.studies.tag_short import band
+
+            tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+            fee = float(cfg.costs.taker_fee_bps) / 1e4
+
+            def trip(volume: float | None) -> float:
+                return 2 * (fee + band(volume, tiers))
+
             markets = {}
-            for sym in ("BTCUSDT", "ETHUSDT"):
+            coins = ("BTCUSDT", "ETHUSDT", *(dr.V2_COINS if note.version >= 2 else ()))
+            for sym in coins:
                 daily = bars.read(sym, Interval.D1, None, holdout)
                 if daily.is_empty():
                     raise ValueError(f"no stored {sym} 1d bars")
-                markets[sym] = dr.weeks(daily, sym)
+                fixed = sym in ("BTCUSDT", "ETHUSDT")
+                markets[sym] = dr.weeks(daily, sym, None if fixed else trip)
             report = dr.format_absorbed(dr.absorbed(markets))
         elif name == "negative-funding":
             last = (holdout - timedelta(days=8)).date()
