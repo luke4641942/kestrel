@@ -16,6 +16,7 @@ kestrel cost-gate BTCUSDT ETHUSDT SOLUSDT --interval 1m
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 import os
@@ -36,7 +37,7 @@ import typer
 
 from kestrel.backtest.costs import CostModel
 from kestrel.backtest.engine import BacktestResult, HoldoutError, run_backtest
-from kestrel.backtest.metrics import Metrics, compute_metrics, format_report
+from kestrel.backtest.metrics import Metrics, compute_metrics, daily_equity, format_report
 from kestrel.backtest.portfolio import run_portfolio
 from kestrel.backtest.runs import (
     UNIVERSE_BENCHMARK,
@@ -3641,6 +3642,103 @@ def _decay_check(
         decay.model_returns(result),
         lambda: decay.reference_returns(terms, data_dir, load_config(config)),
     )
+
+
+@paper_app.command("go-live")
+def paper_go_live(
+    name: str,
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """The go-live rule (kestrel.validation.golive, note go-live-rule-for-real-money): the
+    four gates for real money, judged at the account's 395th paper day. Read only."""
+    from kestrel.validation import golive
+
+    try:
+        _, note = ResearchStore(research_dir).require_testable(golive.NOTE)
+        if note.implementation != "study:go-live":
+            raise ValueError(f"{golive.NOTE} names {note.implementation}, not study:go-live")
+        account = paper_trading.PaperAccount(data_dir, name)
+        terms = account.terms()
+        cfg = load_config(config)
+        result = _tracking(account, data_dir, config)
+        returns = decay.model_returns(result)
+        final = len(returns) >= golive.VERDICT_DAYS
+        spec = spec_for(terms.strategy)
+        if spec.universe:
+            prices = paper_trading.basket_panel(
+                ParquetStore(data_dir), terms, list(spec.assets), datetime.now(UTC)
+            ).select("open_time", "symbol", "close")
+        else:
+            prices = (
+                ParquetStore(data_dir).read(terms.symbol, terms.interval)
+                .select("open_time", "close").with_columns(symbol=pl.lit(terms.symbol))
+            )  # fmt: skip
+        if spec.assets:
+            prices = prices.filter(pl.col("symbol").is_in(list(spec.assets)))
+        cache: dict[str, Any] = {}
+
+        def reference() -> Any:
+            if "run" not in cache:
+                run, ref_prices = decay.reference_run(terms, data_dir, cfg)
+                if spec.assets:
+                    ref_prices = ref_prices.filter(pl.col("symbol").is_in(list(spec.assets)))
+                cache["run"] = run
+                cache["pairs"] = golive.daily_pairs(daily_equity(run), ref_prices)
+            return cache["run"]
+
+        def ref_returns() -> list[float]:
+            run = reference()
+            equity = daily_equity(run)["equity"].to_list()
+            return [b / a - 1 for a, b in itertools.pairwise(equity) if a > 0]
+
+        gates = [golive.execution(result, account.ledger.events(), final)]
+        if len(returns) >= golive.REVIEWS[0]:
+            decayed, _ = golive.decay_reviews(
+                returns, ref_returns(), terms.trade_from,
+                golive.clearances(account.dir), datetime.now(UTC),
+            )  # fmt: skip
+        else:
+            decayed = golive.Gate("not decayed", "pending", f"no review yet ({len(returns)} days)")
+        gates.append(decayed)
+        strat, held = golive.model_pairs(result, prices)
+
+        def pairs() -> Any:
+            reference()
+            return cache["pairs"]
+
+        gates.append(golive.edge(strat, held, pairs, final))
+        bt_cost = golive.backtest_cost_bps(reference().fills) if result.fills else None
+        gates.append(golive.costs(result, bt_cost, final))
+        report = golive.GoLive(name, len(returns), gates)
+    except (ConfigError, ValueError, OSError, KeyError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(golive.format_golive(report))
+
+
+@paper_app.command("clear-flag")
+def paper_clear_flag(
+    name: str,
+    review: Annotated[int, typer.Option(help="The review whose decay flag was a false alarm.")],
+    reason: Annotated[str, typer.Option(help="Why it was a false alarm.")],
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Record why a 90- or 182-day decay flag was a false alarm (the go-live rule's gate 2;
+    append-only, in the account's go-live.jsonl). Luke's call, never automatic."""
+    from kestrel.validation import golive
+
+    account = paper_trading.PaperAccount(data_dir, name)
+    try:
+        account.terms()
+        golive.clear_flag(account.dir, review, reason, datetime.now(UTC))
+    except (ValueError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"Recorded: {name}'s {review}-day flag cleared ({reason.strip()})")
 
 
 @paper_app.command("schedule")

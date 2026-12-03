@@ -159,6 +159,14 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   the same length): `kestrel.validation.decay`, `paper track`, the Trading page, an alert. A
   flag is a prompt to look; any downgrade waits for Luke. At 90 days the floor is near Sharpe
   -2.3, at 395 near -0.4: it catches collapse early, not slow fading.
+- **Go-live rule (Luke, 2026-12-04; frozen before any paper result).** Real money only by
+  note go-live-rule-for-real-money: one candidate, pursued-mix (pmix); four gates at its 395th
+  paper day (execution matches its replay, the decay check at 90/182/395 days, its edge over
+  holding its coins above its backtest's 5th percentile, model costs within 2x the
+  backtest's); then 330 USDT, labelled not a proven edge, with live stop rules. `kestrel paper
+  go-live` reports the gates (`kestrel.validation.golive`); `kestrel paper clear-flag`
+  records why an early decay flag was a false alarm. No date, percentile, candidate or stake
+  moves after a result is seen.
 - **Risk-managed holding** is a separate category for a strategy that hasn't passed but
   Luke may run because it smooths the ride. It is labelled "not a proven edge" and never
   counts as a pass.

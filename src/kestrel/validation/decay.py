@@ -32,7 +32,7 @@ from typing import Literal
 
 import polars as pl
 
-from kestrel.backtest.engine import run_backtest
+from kestrel.backtest.engine import BacktestResult, run_backtest
 from kestrel.backtest.metrics import daily_equity
 from kestrel.backtest.portfolio import run_portfolio
 from kestrel.backtest.runs import coin_bars, universe_bars, warm_split
@@ -121,9 +121,12 @@ def assess(paper: Sequence[float], reference: Callable[[], Sequence[float]]) -> 
     return Decay(days, sharpe(paper), floor, median)
 
 
-def reference_returns(terms: Terms, data_dir: Path | str, config: Config) -> list[float]:
-    """The account's strategy, settings and market from REFERENCE_START to the holdout,
-    as daily returns: its research backtest, at the account's cash."""
+def reference_run(
+    terms: Terms, data_dir: Path | str, config: Config
+) -> tuple[BacktestResult, pl.DataFrame]:
+    """The account's strategy, settings and market from REFERENCE_START to the holdout (its
+    research backtest, at the account's cash), and the daily bars it read (``open_time``,
+    ``symbol``, ``close``; warm-up history included)."""
     store = ParquetStore(data_dir)
     end = config.backtest.holdout_start
     cash = Decimal(terms.initial_cash)
@@ -141,6 +144,7 @@ def reference_returns(terms: Terms, data_dir: Path | str, config: Config) -> lis
             config,
             cash,
         )
+        prices = loaded.select("open_time", "symbol", "close")
     else:
         loaded = coin_bars(store, terms.strategy, terms.symbol, terms.interval, first, last)
         history, bars = warm_split(loaded, terms.strategy, terms.params, first)
@@ -151,6 +155,13 @@ def reference_returns(terms: Terms, data_dir: Path | str, config: Config) -> lis
             config,
             cash,
         )
+        prices = loaded.select("open_time", "close").with_columns(symbol=pl.lit(terms.symbol))
+    return result, prices.filter(pl.col("open_time") < end)
+
+
+def reference_returns(terms: Terms, data_dir: Path | str, config: Config) -> list[float]:
+    """``reference_run``'s daily returns."""
+    result, _ = reference_run(terms, data_dir, config)
     equity = daily_equity(result)["equity"].to_list()
     return [b / a - 1 for a, b in pairwise(equity) if a > 0]
 
