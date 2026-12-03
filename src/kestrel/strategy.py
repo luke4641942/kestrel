@@ -76,6 +76,15 @@ from kestrel.strategies.trendlines import (
     WedgeBreakout,
 )
 from kestrel.strategies.turn_of_month import TurnOfMonth
+from kestrel.strategies.vol_continuation import (
+    COINS_10,
+    COINS_15,
+    MACD_DAYS,
+    OwnCoins10,
+    OwnCoins15,
+    VolContinuation,
+    VolContinuation10,
+)
 from kestrel.strategies.volatile_macd import VolatileMacd
 from kestrel.strategies.volhold import VolManagedHold
 from kestrel.strategies.weekday import MondayMidPullback
@@ -237,6 +246,9 @@ class StrategySpec:
     assets: tuple[str, ...] = ()
     """For a universe strategy over named assets only (e.g. BTC and gold): its panel is just
     these symbols, each ingested on its own, instead of the coin universe."""
+    coin_features: tuple[str, ...] = ()
+    """A universe strategy's per-coin features, each coin's own on its rows
+    (kestrel.data.features.attach_per_coin): its 4h regime fit, its VWAP."""
     coin_events: bool = False
     """A universe strategy that reads coin events (delisting announced, days since its first
     perp; kestrel.data.coin_events) on its panel."""
@@ -720,6 +732,52 @@ STRATEGIES: dict[str, StrategySpec] = {
             ),
             universe=True,
             warmup=_lookback("lookback_days", "btc_days", "vol_days", floor=MIN_HISTORY),
+        ),
+        StrategySpec(
+            "vol-continuation-15",
+            "research",
+            "Each close, a coin of the 15 whose 4h volatility model warns, whose close is above "
+            "the day's VWAP and whose MACD histogram is up takes a third of equity (3 slots, "
+            "most-traded first) for hold_days days; an event on its exit day restarts it. "
+            "Research: runs only through its frozen note.",
+            VolContinuation,
+            (Param("hold_days", 7, 1, 30, "Days a coin is held after its event"),),
+            universe=True,
+            assets=COINS_15,
+            coin_features=("regime_volatile_4h", "vwap"),
+            warmup=_lookback(floor=MACD_DAYS + 1),
+        ),
+        StrategySpec(
+            "vol-continuation-10",
+            "research",
+            "vol-continuation-15's rule on its 10 holdout-set coins (those whose holdout year "
+            "is unread). Research: runs only through its frozen note.",
+            VolContinuation10,
+            (Param("hold_days", 7, 1, 30, "Days a coin is held after its event"),),
+            universe=True,
+            assets=COINS_10,
+            coin_features=("regime_volatile_4h", "vwap"),
+            warmup=_lookback(floor=MACD_DAYS + 1),
+        ),
+        StrategySpec(
+            "own-15-basket",
+            "control",
+            "vol-continuation-15's comparison: its 15 coins held in equal weights (1/15 each "
+            "once a coin has a year of history), rebalanced each Sunday, with no signal.",
+            OwnCoins15,
+            universe=True,
+            assets=COINS_15,
+            warmup=_lookback(floor=MIN_HISTORY),
+        ),
+        StrategySpec(
+            "own-10-basket",
+            "control",
+            "vol-continuation-10's comparison: its 10 holdout-set coins held equally (1/10 "
+            "each once a coin has a year of history), rebalanced each Sunday, with no signal.",
+            OwnCoins10,
+            universe=True,
+            assets=COINS_10,
+            warmup=_lookback(floor=MIN_HISTORY),
         ),
         StrategySpec(
             "own-8-basket",

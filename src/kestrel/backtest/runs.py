@@ -42,7 +42,7 @@ from kestrel.backtest.portfolio import run_portfolio
 from kestrel.backtest.vectorised import run_vectorised
 from kestrel.config import Config
 from kestrel.data.binance_vision import Month
-from kestrel.data.features import MARKET_WIDE, attach_features
+from kestrel.data.features import MARKET_WIDE, attach_features, attach_per_coin
 from kestrel.data.panel import load_panel, refuse_gaps
 from kestrel.data.schema import Interval
 from kestrel.data.store import ParquetStore
@@ -240,6 +240,8 @@ def strategy_panel(
         if coinwise:
             raise ValueError(f"a coin panel can only carry market-wide features, not {coinwise}")
         panel = attach_features(panel, spec.features, UNIVERSE, interval, store.root)
+    if spec.coin_features:
+        panel = attach_per_coin(panel, spec.coin_features, interval, store.root)
     if spec.coin_events:
         from kestrel.data import coin_events
 

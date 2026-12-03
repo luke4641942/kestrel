@@ -34,7 +34,7 @@ from pathlib import Path
 
 import polars as pl
 
-from kestrel.data import funding, sentiment, stablecoins
+from kestrel.data import funding, sentiment, stablecoins, vwap
 from kestrel.data.schema import Interval
 from kestrel.data.store import ParquetStore
 from kestrel.regimes import RegimeStore
@@ -50,6 +50,7 @@ FEATURES = (
     REGIME_VOLATILE,
     REGIME_VOLATILE_4H,
     stablecoins.FEATURE,
+    vwap.FEATURE,
 )
 INPUT_MARKETS = {BTC_CLOSE: BTC}
 """Features read from another market's stored bars: a live run must bring that market up
@@ -87,9 +88,28 @@ def attach_features(
             if interval is not Interval.D1:
                 raise ValueError(f"{feature} is daily; it needs 1d bars")
             bars = stablecoins.attach(bars, stablecoins.load(data_dir))
+        elif feature == vwap.FEATURE:
+            bars = vwap.attach(bars, symbol, interval, data_dir)
         else:
             raise ValueError(f"unknown feature {feature!r}; one of {', '.join(FEATURES)}")
     return bars
+
+
+def attach_per_coin(
+    panel: pl.DataFrame,
+    features: tuple[str, ...],
+    interval: Interval,
+    data_dir: Path | str,
+) -> pl.DataFrame:
+    """A coin panel with per-coin features: each coin's rows get its own (its 4h regime
+    fit, its VWAP), attached exactly as on a one-coin run, so the two can't differ."""
+    if panel.is_empty():
+        return panel.with_columns(pl.lit(None, pl.Float64).alias(f) for f in features)
+    parts = [
+        attach_features(rows.sort("open_time"), features, str(symbol), interval, data_dir)
+        for (symbol,), rows in panel.group_by("symbol", maintain_order=True)
+    ]
+    return pl.concat(parts, how="vertical_relaxed").sort("open_time", "symbol")
 
 
 def attach_btc_close(bars: pl.DataFrame, interval: Interval, data_dir: Path | str) -> pl.DataFrame:
