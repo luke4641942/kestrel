@@ -1276,6 +1276,35 @@ from 2026-11-16) is the test that's left.
     week- or month-block statistics and data nobody has seen. Closed as validated (Luke,
     2026-12-03): a lead, not a strategy.
 
+57. **The volatility-warning continuation basket beats its coins and BTC on Sharpe, but 2021
+    made it, and it fails luck, walk-forward, start dates and the drawdown limit: FAIL 4 of
+    8 (2026-12-03, note volatility-warning-continuation-basket-on-15, `vol-continuation-15`;
+    9 trials, 6 distinct settings).** Findings 56's study as a trading rule: up to 3 of its
+    15 coins, a third each, held 7 days after a 4h warning with the close above VWAP and MACD
+    up. 2021-01 to 2025-10, 330 USDT, each coin's own costs:
+
+    | Test | Result | |
+    |---|---|---|
+    | 1. Edge | Sharpe 1.16 vs 0.76 (BTC held; the 15 coins held equally also 0.76, `own-15-basket`, at 83% exposure and -72% drawdown) | Pass |
+    | 2. Luck | Deflated 0% (932 trials) | FAIL |
+    | 3. Walk-forward | Beat holding in 1 of 5 windows; the last (2025 H1) -58.7% | FAIL |
+    | 4. Start dates | 43% of 35 two-year windows | FAIL |
+    | 5. Costs | Break-even 140 bps vs 33 (4.2x) | Pass |
+    | 6. Trades | 986 | Pass |
+    | 7. Drawdown | -61% | FAIL |
+    | 8. Neighbours | hold 4, 5, 9, 11 days: all beat holding; ROBUST | Pass |
+
+    By year: +1,240% (2021), -42%, +148%, +63%, -46% (2025; the 15 coins held equally +448%,
+    -67%, +107%, +70%, -37%). Without 2021, +25% against BTC's +47%. 45% average exposure,
+    42x turnover a year, costs 1,614 USDT on a 330 start. Overlap (information): daily
+    correlation 0.42-0.51 with trend-vol-target and G1, 0.25 with trend-vol-target SOL; BTC
+    beta 0.56. Disclosed: the robustness tool moved hold_days to 4, 5, 9 and 11 rather than the
+    note's 5 and 10, and the walk-forward grid was 5, 7, 10, so 6 distinct settings were
+    trials, not the note's 3. The note's own rule rejects it only if test 1 fails (it didn't)
+    or its holdout year fails; the holdout year on the 10 unread coins (`vol-continuation-10`
+    against `own-10-basket`) has not been run. Read with findings 56: the study's edge and
+    this backtest's both rest on 2021, and the last year in each lost.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1413,6 +1442,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54); rejected (Luke) |
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
 | Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
+| Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; holdout year not run (findings 57) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
