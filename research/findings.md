@@ -1405,6 +1405,32 @@ from 2026-11-16) is the test that's left.
     beat its coin held in full, mostly by being out of the falls; exposure-matched holding,
     the pass test, is the tighter comparison.
 
+62. **Residual momentum made G1 no better: Sharpe 1.48 against 1.57 for plain G1 on the same
+    coins and period, and no gentler in BTC's falls (2026-12-04, note
+    residual-momentum-in-g1-s-rule, Part A; run 20261203-232833-f5702a; 24 trials, crypto pool
+    958, luck bar Sharpe 2.30; 960 across pools).** G1's rule with one change, the ranking:
+    each coin's 90-day residual return beyond BTC's beta (a year's regression, Blitz, Huij and
+    Martens 2011), over the residuals' volatility. 2018-08 to 2025-10, 330 USDT:
+
+    | | Sharpe | Return | Max drawdown | Exposure | Trades |
+    |---|---|---|---|---|---|
+    | Residual momentum | 1.48 | +2,819% | -38% | 29% | 451 |
+    | G1, 90-day return (re-run, unsaved) | 1.57 | +3,608% | -37% | 29% | 456 |
+    | Own 8 coins held equally | 1.08 | +3,512% | -79% | 81% | 292 |
+
+    The note's added test A1 (at least plain G1's Sharpe) fails, so by its rule Part A fails
+    and no holdout year was read; the 7 unread coins stay unread. The crash claim fails as
+    well: on the 129 days BTC fell more than 5%, it lost 1.81% a day on average against G1's
+    1.78%. The scorecard: FAIL 2 of 8 (luck 1%; walk-forward beat holding in 5 of 11
+    windows, though out-of-sample Sharpe was 1.60); edge (1.48 against 1.08 for its coins
+    held), start dates (62%), costs (break-even 498 bps against 24), trades, drawdown and
+    robustness (every one of 22 neighbours beats holding; median 1.47) pass. Turnover was
+    the same as G1's (12.9x equity a year against 12.7x). Why it adds nothing here: with 8
+    large coins whose returns are mostly BTC's, removing BTC's part leaves a small, noisy
+    residual; G1's edge comes from its regime gate (out of the market when BTC falls), which
+    both versions share. The robustness grid moved every parameter, so the trial count (24)
+    is above the note's estimate (10-20).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1547,6 +1573,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); rejected (Luke, 2026-12-03) |
 | Study: higher-beta continuation after volatility warnings | 15 unseen exploration-half coins, 1d 2021-25 | Abnormal week +1.64% (P 97% by date) and raw +2.77%: PROCEED; higher beta trended less (NO); by calendar week P 66%, median event -1.54%: fragile | PROCEED, with caveats; validated (Luke, 2026-12-03), a lead, not a strategy (findings 56) |
 | Volatility-warning continuation basket (vol-continuation-15) | 15 alts, 1d 2021-25 | Sharpe 1.16 vs 0.76 held; deflated 0%, walk-forward 1/5, start dates 43%, drawdown -61%; 2021 +1,240%, 2025 -46% | FAIL 4 of 8; rejected (Luke, 2026-12-03), holdout year unread (findings 57) |
+| Residual momentum in G1's rule (residual-rotation-8) | G1's 8 coins, 1d 2018-25 | Sharpe 1.48 vs 1.57 for plain G1 (added test failed), 1.08 for the coins held; deflated 1%, walk-forward 5/11; no gentler in BTC's falls | Part A failed; holdout unread (findings 62); decision waits for Luke |
 | The pursued strategies in one account (pursued-mix) | BTC, ETH, SOL + G1's 8 coins, 1d 2020-25 | Sharpe 1.68 vs 1.07 BTC, 1.17 own-8-basket, 1.65 G1 alone; drawdown -38%; luck 7%, walk-forward 4 of 8 by hand | Paper: testnet account pmix from 2026-12-03 (Luke; findings 58) |
 | Study: does the 5 USDT minimum distort the basket results | 8 basket pairs, re-run at own cash and 5,000 USDT | Every Sharpe unchanged to two decimals; 0 of 8 verdicts change | Account size isn't a reason to revisit them (findings 59) |
 
