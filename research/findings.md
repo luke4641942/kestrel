@@ -1232,7 +1232,15 @@ from 2026-11-16) is the test that's left.
     week, ETH 5. High taker-buy weeks are rarely down weeks, which the note's estimate of
     the sample missed. Across all 212 weeks the next week rose +0.13% per SD of taker
     share (information). Nothing decided; a second look needs more coins or time. The note
-    stays open for more data (Luke, 2026-12-03).
+    stays open for more data (Luke, 2026-12-03). Version 2 (the same rule and window on 11 more
+    exploration-half coins, each paying its own spread: BNB, EOS, LTC, LINK, NEO, ETC, ONT,
+    FET, IOTA, ZRX, ONG) found 26 event weeks, still under 30: INSUFFICIENT again. And the
+    new coins pointed the other way: their 20 events averaged -4.75% the next week against
+    +2.36% for v1's 6; pooled, -3.16% against -1.02% for the other flat or down weeks (P 30%),
+    against a mean round trip of 0.39%. Across all 839 weeks the next week rose +0.89% per SD
+    of taker share (information: the share itself leans up, the absorbed-down-week case
+    doesn't). By the note's rule it stays open; what the added data says is that v1's sign
+    was the small sample.
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1369,7 +1377,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52); rejected (Luke) |
 | Trend-vol-target sized by downside volatility | BTC, ETH, SOL 2020-25; BTC Coinbase 2015-17 | Sharpe 1.264/1.328/1.713 vs 1.237/1.287/1.576 in-sample; 2.441 vs 2.554 on unseen Coinbase BTC, below holding there | FAIL (findings 53); rejected (Luke) |
 | Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54); rejected (Luke) |
-| Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | 6 event weeks (30 needed): +2.36% vs -0.26% next week | INSUFFICIENT (findings 55); kept open for more data (Luke) |
+| Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | v1: 6 event weeks, +2.36% vs -0.26%; v2 (13 coins): 26 weeks, -3.16% vs -1.02% (P 30%) | INSUFFICIENT twice (findings 55); kept open (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
