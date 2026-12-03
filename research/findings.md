@@ -1179,6 +1179,59 @@ from 2026-11-16) is the test that's left.
     direction signal on top (MACD, stablecoins, VWAP) hasn't given a long-only edge. Note
     rejected (Luke, 2026-12-03).
 
+53. **Sizing trend-vol-target by downside volatility helps in-sample and hurts on the one
+    unseen run: FAIL (2026-12-03, note sizing-trend-vol-target-by-downside-volatility,
+    strategy trend-downside-vol; 4 trials).** From the direction deep research: Bitcoin's
+    volatility rises more on up-moves, so total volatility sizes down in rallies;
+    downside volatility (the root mean square of negative daily log returns, times
+    sqrt(2)) should not. Each run against trend-vol-target on the same market, period,
+    warm-up and costs (trend-vol-target rerun unsaved, so not a new trial):
+
+    | Run | Downside version | trend-vol-target | Holding (its Sharpe) |
+    |---|---|---|---|
+    | BTC 2020-01 to 2025-10 | **1.264** (DD -47%) | 1.237 (-48%) | 1.067 |
+    | ETH 2020-01 to 2025-10 | **1.328** (-40%) | 1.287 (-38%) | 1.119 |
+    | SOL 2020-08 to 2025-10 | **1.713** (-45%) | 1.576 (-42%) | 1.408 |
+    | BTC on Coinbase 2015-11 to 2017-08 (unseen by this variant) | 2.441 (-27%) | **2.554** (-24%) | **2.547** |
+
+    By the note's rule this FAILS: it beat trend-vol-target on 3 of 4 runs but not the
+    Coinbase one the note required, and on Coinbase it fell below holding at its exposure
+    (test 2). Better on the three heavily searched markets, worse on the one it hadn't
+    seen: the shape a fitted improvement takes. Its drawdowns were deeper on ETH and SOL,
+    as expected when rallies stop trimming the position. Crypto pool 924 trials, luck bar
+    Sharpe 2.30; 928 across all pools.
+
+54. **Market-wide negative funding: the paper's effect is on our data, but not beyond
+    ordinary falls at 95%: KILL, narrowly (2026-12-03, note
+    does-market-wide-negative-funding-mark-a-bottom, `kestrel direction-study
+    negative-funding`; a study, not a trial).** BTC days whose mean funding was in the
+    bottom tenth of the previous 180 days (first day of a run, 7+ days apart), 2020-07 to
+    2025-10, against days with ordinary funding and a 3-day return within 25% of the
+    event's: every bottom-tenth day was followed by +0.40% over 24 hours (282 days;
+    the paper reported +0.506%), so the headline reproduces.
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. At least 30 events | 35 | Pass |
+    | 2. Next-day excess over matched falls, 95% interval above zero | +0.86%, [-0.08%, +1.94%] | **Fail** |
+    | 3. Next day above a 0.17% round trip | +0.92% | Pass |
+
+    By the note's rule this is KILL: the interval reaches just below zero. It is the
+    reversals family's closest call: the 7-day excess was +2.49% (information), but ETH
+    the same way went the other way (37 events, next day -0.69%, excess -0.72%, 7-day
+    -1.64%). The note named this a new who-pays story inside a rejected family, so the
+    family stays rejected; a second look needs time going forward.
+
+55. **Absorbed taker buying: too few weeks to tell: INSUFFICIENT (2026-12-03, note
+    does-absorbed-taker-buying-lead-the-next-week, `kestrel direction-study
+    absorbed-buying`; a study, not a trial).** BTC and ETH Sunday closes, 2017-08 to
+    2020-08 (the history findings 14 didn't read), flat or down weeks whose taker-buy
+    share was in the top fifth of the previous 52 weeks: only 6 such weeks (30 needed),
+    against 89 other flat or down weeks. Next week +2.36% against -0.26% (P 82%); BTC 1
+    week, ETH 5. High taker-buy weeks are rarely down weeks, which the note's estimate of
+    the sample missed. Across all 212 weeks the next week rose +0.13% per SD of taker
+    share (information). Nothing decided; a second look needs more coins or time.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1312,6 +1365,9 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Trend-vol-target before Binance (Coinbase candles) | BTC 1d 2015-11 to 2017-08; ETH 2016-09 to 2017-08 | BTC Sharpe 2.554 vs 2.547 held (+500% vs +525% at the same exposure), drawdown -24% vs -36%; ETH 3.66 vs 3.13; at the 2015-17 fee BTC falls below holding (2.49) | PASS on BTC, by a hair (findings 50) |
 | Study: shorting the Monitoring Tag on new tags (revival, hypothetical) | 14 announcements, 70 coins, 2025-10 to 2026-10 | Net at 2x -8.61% (P 7%); tagged spot -6.27% vs control (P 88.8%; -5.89% without tokenized-stock controls); pooled with findings 43 the short nets +0.47% but the lag is -6.06%, P 95.5% | KILL (findings 51); rejected (Luke) |
 | Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52); rejected (Luke) |
+| Trend-vol-target sized by downside volatility | BTC, ETH, SOL 2020-25; BTC Coinbase 2015-17 | Sharpe 1.264/1.328/1.713 vs 1.237/1.287/1.576 in-sample; 2.441 vs 2.554 on unseen Coinbase BTC, below holding there | FAIL (findings 53) |
+| Study: market-wide negative funding (BTC) | BTC 1d 2020-07 to 2025-10 | +0.40% next day after bottom-tenth funding (paper +0.506%); excess over matched falls +0.86% [-0.08%, +1.94%]; ETH the other way | KILL, narrowly (findings 54) |
+| Study: absorbed taker buying | BTC, ETH weekly 2017-08 to 2020-08 | 6 event weeks (30 needed): +2.36% vs -0.26% next week | INSUFFICIENT (findings 55) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
