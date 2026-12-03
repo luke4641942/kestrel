@@ -1,0 +1,28 @@
+{
+  "slug": "does-vwap-tell-which-way-volatile-spells-go",
+  "name": "Does VWAP tell which way volatile spells go",
+  "created_at": "2026-12-03T09:06:57.549151+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T09:06:57.549151+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T10:34:30.506644+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T10:37:48.836999+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-03T11:24:43.841177+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-03): on the daily volatile regime VWAP's spread -1.43% (P 21%), up weeks -1.03%; on the 4h warning spread +2.45% (P 95%) and up weeks +2.20% (P 98%) but nothing beyond MACD where they disagree (-0.01%, P 49%); findings 52."
+    }
+  ]
+}

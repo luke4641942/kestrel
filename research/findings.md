@@ -1176,7 +1176,8 @@ from 2026-11-16) is the test that's left.
     none of it; VWAP and MACD agreed on 53-55% of volatile weeks. This matches the
     replication the note cited: VWAP's intraday signal was mostly an artefact of costs and
     the years tested. The working hypothesis stands: volatility signals say size, and a
-    direction signal on top (MACD, stablecoins, VWAP) hasn't given a long-only edge.
+    direction signal on top (MACD, stablecoins, VWAP) hasn't given a long-only edge. Note
+    rejected (Luke, 2026-12-03).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1310,7 +1311,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Holdout year: BTC regime rule on 10 untouched coins | BNB, DOGE, ZEC, ENA, LINK, PEPE, TAO, LTC, CAKE, PENGU 1d, 2025-11 to 2026-10 | Beat holding at its exposure on 5 of 10 (6 needed), trend-vol-target on 3 of 10; book +1.7% vs -16.6% held, +4.7% for trend-vol-target | FAIL (findings 49); decision on brt and brf waits for Luke |
 | Trend-vol-target before Binance (Coinbase candles) | BTC 1d 2015-11 to 2017-08; ETH 2016-09 to 2017-08 | BTC Sharpe 2.554 vs 2.547 held (+500% vs +525% at the same exposure), drawdown -24% vs -36%; ETH 3.66 vs 3.13; at the 2015-17 fee BTC falls below holding (2.49) | PASS on BTC, by a hair (findings 50) |
 | Study: shorting the Monitoring Tag on new tags (revival, hypothetical) | 14 announcements, 70 coins, 2025-10 to 2026-10 | Net at 2x -8.61% (P 7%); tagged spot -6.27% vs control (P 88.8%; -5.89% without tokenized-stock controls); pooled with findings 43 the short nets +0.47% but the lag is -6.06%, P 95.5% | KILL (findings 51); rejected (Luke) |
-| Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52) |
+| Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52); rejected (Luke) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
