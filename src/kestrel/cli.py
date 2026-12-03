@@ -1625,6 +1625,85 @@ def _volatile_vwap(symbols: list[str], data_dir: Path, cfg: Config) -> str:
     return vv.format_result(list(pooled), a, b, extra)
 
 
+@app.command("direction-study")
+def direction_study(
+    name: Annotated[
+        str, typer.Argument(help="absorbed-buying, negative-funding or beta-continuation.")
+    ],
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """A direction study from the 2026-12-03 deep research (kestrel.studies.direction), run
+    once from its frozen note, before the holdout. A study, not a trial."""
+    from kestrel.data import funding as fund
+    from kestrel.studies import crowded_shorts as cs
+    from kestrel.studies import direction as dr
+
+    notes = {
+        "absorbed-buying": (
+            "does-absorbed-taker-buying-lead-the-next-week",
+            "study:absorbed-buying",
+        ),
+        "negative-funding": (
+            "does-market-wide-negative-funding-mark-a-bottom",
+            "study:market-negative-funding",
+        ),
+        "beta-continuation": (
+            "do-higher-beta-coins-trend-more-after-volatility",
+            "study:beta-continuation",
+        ),
+    }
+    if name not in notes:
+        typer.echo(f"no direction study {name!r}; one of {', '.join(notes)}", err=True)
+        raise typer.Exit(code=1)
+    slug, implementation = notes[name]
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(slug)
+        if note.implementation != implementation:
+            raise ValueError(f"{slug} names {note.implementation}, not {implementation}")
+        cfg = load_config(config)
+        holdout = cfg.backtest.holdout_start
+        bars = ParquetStore(data_dir)
+        if name == "absorbed-buying":
+            markets = {}
+            for sym in ("BTCUSDT", "ETHUSDT"):
+                daily = bars.read(sym, Interval.D1, None, holdout)
+                if daily.is_empty():
+                    raise ValueError(f"no stored {sym} 1d bars")
+                markets[sym] = dr.weeks(daily, sym)
+            report = dr.format_absorbed(dr.absorbed(markets))
+        elif name == "negative-funding":
+            last = (holdout - timedelta(days=8)).date()
+
+            def for_market(sym: str) -> Any:
+                rates = fund.load(data_dir, sym).filter(pl.col("time") < holdout)
+                daily_funding = cs.daily_funding(
+                    list(zip(rates["time"], rates["interval_hours"], rates["rate"], strict=True))
+                )
+                daily = bars.read(sym, Interval.D1, None, holdout)
+                return dr.negative_funding(dr.funding_days(daily_funding, daily), last)
+
+            btc = for_market("BTCUSDT")
+            eth = for_market("ETHUSDT")
+            extra = [
+                f"    ETHUSDT the same way: {len(eth.events)} events, next day "
+                f"{dr._pct(eth.next1)}, excess {dr._pct(eth.excess1)}, 7-day excess "
+                f"{dr._pct(eth.excess7)}: {eth.verdict}"
+            ]
+            report = dr.format_funding(btc, "BTCUSDT", extra)
+        else:
+            raise ValueError("beta-continuation is built separately (its data isn't in yet)")
+    except (ConfigError, ValueError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    typer.echo(report)
+
+
 @app.command("ingest-attention")
 def ingest_attention(symbols: list[str], data_dir: DataDir = Path("data")) -> None:
     """Daily Wikipedia pageviews of each market's article (attention), from 2015-07."""
