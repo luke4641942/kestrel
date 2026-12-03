@@ -1696,12 +1696,76 @@ def direction_study(
             ]
             report = dr.format_funding(btc, "BTCUSDT", extra)
         else:
-            raise ValueError("beta-continuation is built separately (its data isn't in yet)")
+            report = _beta_continuation(data_dir, holdout)
     except (ConfigError, ValueError, OSError) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from None
     store.mark_backtested(s.slug, note.version)
     typer.echo(report)
+
+
+def _beta_continuation(data_dir: Path, holdout: datetime) -> str:
+    """The note's 15 coins decide; ETH and SOL (seen) and BTC are reported beside them."""
+    from statistics import fmean
+
+    from kestrel.data.features import REGIME_VOLATILE_4H, attach_regime_volatile
+    from kestrel.studies import beta_continuation as bc
+    from kestrel.studies import volatile_vwap as vv
+
+    store = ParquetStore(data_dir)
+
+    def closes(sym: str) -> dict[date, float]:
+        bars = store.read(sym, Interval.D1, None, holdout).sort("open_time")
+        return {t.date(): float(c) for t, c in zip(bars["open_time"], bars["close"], strict=True)}
+
+    btc = closes("BTCUSDT")
+
+    def rows(sym: str) -> list[Any]:
+        bars = store.read(sym, Interval.D1, None, holdout).sort("open_time")
+        if bars.is_empty():
+            raise ValueError(f"no stored {sym} 1d bars")
+        bars = attach_regime_volatile(bars, sym, Interval.D1, data_dir, "4h")
+        if REGIME_VOLATILE_4H not in bars.columns:
+            raise ValueError(f"no 4h regime fit for {sym}")
+        hourly = store.read(sym, Interval.H1, None, holdout)
+        if hourly.is_empty():
+            raise ValueError(f"no stored {sym} 1h bars; ingest them first")
+        return vv.days(bars, vv.daily_vwap(hourly), sym)
+
+    def coin_events(sym: str, **kw: Any) -> list[Any]:
+        c = closes(sym)
+        return bc.events(rows(sym), c, btc, bc.betas(c, btc), **kw)
+
+    found = [e for sym in bc.COINS for e in coin_events(sym)]
+    result = bc.run(found)
+    extra: list[str] = []
+    for sym in bc.COINS:
+        mine = [e for e in found if e.market == sym]
+        if mine:
+            extra.append(
+                f"    {sym}: {len(mine)} events, beta {fmean(e.beta for e in mine):.2f}, "
+                f"abnormal {bc._pct(fmean(e.abnormal for e in mine))}, raw "
+                f"{bc._pct(fmean(e.raw for e in mine))}"
+            )
+        else:
+            extra.append(f"    {sym}: no events")
+    for sym in (*bc.SEEN, "BTCUSDT"):
+        seen = bc.run(coin_events(sym))
+        extra.append(
+            f"    {sym} (seen): {len(seen.events)} events, abnormal {bc._pct(seen.abnormal)}, "
+            f"raw {bc._pct(seen.raw)}"
+        )
+    no_macd = bc.run([e for sym in bc.COINS for e in coin_events(sym, need_macd=False)])
+    calm = bc.run([e for sym in bc.COINS for e in coin_events(sym, warning=False)])
+    extra.append(
+        f"    Without the MACD condition: {no_macd.dates} dates, abnormal "
+        f"{bc._pct(no_macd.abnormal)}, raw {bc._pct(no_macd.raw)}"
+    )
+    extra.append(
+        f"    Same signal on non-warning days: {calm.dates} dates, abnormal "
+        f"{bc._pct(calm.abnormal)}, raw {bc._pct(calm.raw)}"
+    )
+    return bc.format_result(result, len(bc.COINS), extra)
 
 
 @app.command("ingest-attention")
