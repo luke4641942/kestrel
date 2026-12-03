@@ -1361,6 +1361,22 @@ from 2026-11-16) is the test that's left.
     no longer describes the engine. Answer: account size is not a reason to revisit any of
     these; it would only matter for designs holding more coins than 3, a new setting each.
 
+60. **The four btc-regime paper accounts each beat holding at their exposure in the holdout
+    year on ETH and SOL, but this was a second look at a spent year (2026-12-04, notes
+    holdout-year-for-btc-regime-trend-on-eth, -sol, holdout-year-btc-regime-fully-in-eth,
+    -sol; information only, no trials, no decision changed).** Luke asked for every paper
+    account to have a holdout record. ETH and SOL's year had been read for trend-vol-target
+    (2026-11-15) and its fall was known, so this can't count as a fresh test, and the
+    untouched-coin test (findings 49, 5 of 10 coins) remains the one that judges the rule.
+    btc-regime-trend: ETH -2.0% (Sharpe 0.09) against -13.6% for ETH at its 35% exposure;
+    SOL -1.7% (0.09) against -14.6% at 30%. Fully in (no volatility sizing, the brf
+    accounts): ETH -0.1% (0.16) against -15.2% at 39%; SOL -3.8% (0.05) against -16.6% at
+    34%. Worst drawdowns -23% to -34%, against -60% and -67% for holding. Like trend-vol-
+    target on the same coins, the rule mostly earned its gap by being out of a falling
+    market. Across all ten paper strategies, 300 USDT split equally on 2025-11-01 would have
+    ended near 285 USDT (-5.0%, the stablecoin ETH account's -28% the biggest loss); without
+    the two stablecoin accounts, near 295 (-1.8%). Holding ETH lost 41% and SOL 49%.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1381,6 +1397,10 @@ holding the same coin at the strategy's average exposure.
 | Stablecoin hold sized by volatility, BTC (read 2026-11-22; watch, rejected note) | -7.7% | -14.7% (53%) | -20% | -47% | Pass |
 | Stablecoin hold sized by volatility, ETH (read 2026-11-22; watch, rejected note) | -28.2% | -18.1% (46%) | -29% | -60% | Fail |
 | BTC regime rule on 10 untouched coins (read 2026-12-01; findings 49) | +1.7% as an equal-weight book; beat holding at its exposure on 5 of 10, trend-vol-target on 3 of 10 | -16.6% for the ten held in full | -21% to -37% | -20% to -60% | Fail |
+| BTC regime rule, ETH (read 2026-12-04, a second look at a spent year; findings 60) | -2.0% | -13.6% (35%) | -23% | -60% | Pass (information only) |
+| BTC regime rule, SOL (read 2026-12-04, as above) | -1.7% | -14.6% (30%) | -31% | -67% | Pass (information only) |
+| BTC regime rule fully in, ETH (read 2026-12-04, as above) | -0.1% | -15.2% (39%) | -26% | -60% | Pass (information only) |
+| BTC regime rule fully in, SOL (read 2026-12-04, as above) | -3.8% | -16.6% (34%) | -34% | -67% | Pass (information only) |
 
 On Sharpe the verdicts are the same (trend -0.06 vs -0.57 for holding; weekly -0.74 vs -0.57;
 rotation -1.21 vs -0.57 for BTC). Rotation lost more than BTC held in full while only a
