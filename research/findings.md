@@ -1150,6 +1150,34 @@ from 2026-11-16) is the test that's left.
     since been announced for delisting. The new tags are logged daily from 2026-12-01
     (`kestrel ingest-tags`). Note rejected (Luke, 2026-12-01).
 
+52. **VWAP's side of the day doesn't say which way volatile spells go, not robustly: KILL
+    (2026-12-03, note does-vwap-tell-which-way-volatile-spells-go, `kestrel volatile-study
+    --signal vwap`; a study, not a trial).** From the Zarattini-Aziz VWAP paper (SSRN
+    4631351), keeping only its direction: the daily close above or below the day's VWAP
+    (from hourly bars, 00:00 UTC), on BTC and ETH, findings 9's frame (next 7 days,
+    non-overlapping, 0.22% hurdle), on two kinds of volatile day:
+
+    | | (A) Daily volatile regime (decides) | (B) 4h model's warning |
+    |---|---|---|
+    | Weeks after up / down | -1.03% (38) / +0.41% (37) | +2.20% (119) / -0.24% (96) |
+    | 1. Direction (spread, P) | -1.43%, P 21%: KILL | +2.45%, P 95%: TREND |
+    | 2. Up side pays | -1.03%: **Fail** | +2.20%, P 98%; other days' up weeks +0.78%: pass |
+    | 3. Beyond MACD (where they disagree) | 62 weeks, -1.10%, P 13%: **Fail** | 173 weeks, -0.01%, P 49%: **Fail** |
+    | MACD on the same weeks | +3.70%, P 98% (findings 9 reproduced exactly) | -0.05%, P 49% |
+
+    By the note's rule this is KILL on (A), which decides, and (B) fails test 3 too. On the
+    daily regime VWAP points the wrong way (not significantly), where MACD's direction
+    held. On the 4h warning it looks better: the up side paid and MACD showed nothing on
+    the same weeks. But the beyond-MACD test, sampled on its own as the note fixed, finds
+    nothing; inside test 1's sample the same comparison reads +1.65% over 97 weeks (a check
+    run after the result, information only). So the 4h result depends on which
+    non-overlapping weeks are drawn: fragile, a lead at most. Deciding nothing: by coin on
+    (B), BTC +0.70% (P 66%), ETH +4.23% (P 97%), SOL (4h only) +6.87% (P 96%), so BTC carries
+    none of it; VWAP and MACD agreed on 53-55% of volatile weeks. This matches the
+    replication the note cited: VWAP's intraday signal was mostly an artefact of costs and
+    the years tested. The working hypothesis stands: volatility signals say size, and a
+    direction signal on top (MACD, stablecoins, VWAP) hasn't given a long-only edge.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1282,6 +1310,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Holdout year: BTC regime rule on 10 untouched coins | BNB, DOGE, ZEC, ENA, LINK, PEPE, TAO, LTC, CAKE, PENGU 1d, 2025-11 to 2026-10 | Beat holding at its exposure on 5 of 10 (6 needed), trend-vol-target on 3 of 10; book +1.7% vs -16.6% held, +4.7% for trend-vol-target | FAIL (findings 49); decision on brt and brf waits for Luke |
 | Trend-vol-target before Binance (Coinbase candles) | BTC 1d 2015-11 to 2017-08; ETH 2016-09 to 2017-08 | BTC Sharpe 2.554 vs 2.547 held (+500% vs +525% at the same exposure), drawdown -24% vs -36%; ETH 3.66 vs 3.13; at the 2015-17 fee BTC falls below holding (2.49) | PASS on BTC, by a hair (findings 50) |
 | Study: shorting the Monitoring Tag on new tags (revival, hypothetical) | 14 announcements, 70 coins, 2025-10 to 2026-10 | Net at 2x -8.61% (P 7%); tagged spot -6.27% vs control (P 88.8%; -5.89% without tokenized-stock controls); pooled with findings 43 the short nets +0.47% but the lag is -6.06%, P 95.5% | KILL (findings 51); rejected (Luke) |
+| Study: VWAP's direction in volatile spells | BTC, ETH 1d 2021-25 (findings 9's frame) | Daily regime: spread -1.43% (P 21%), up weeks -1.03%; 4h warning: spread +2.45% (P 95%), up weeks +2.20%, but no edge beyond MACD where they disagree (-0.01%, P 49%) | KILL (findings 52) |
 
 Each strategy was judged by its own note's pass test, written before it ran. From
 2026-11-14 every strategy is judged on one scorecard instead.
