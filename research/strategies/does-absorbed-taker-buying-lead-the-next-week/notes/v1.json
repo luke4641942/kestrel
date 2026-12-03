@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "created_at": "2026-12-03T11:54:49.761758+00:00",
+  "sections": {
+    "hypothesis": "A week in which buyers took liquidity unusually hard (a high share of taker-buy volume) but the price didn't rise is followed by a better week than other flat or down weeks: absorbed buying pressure shows up later.",
+    "rationale": "Who pays: passive sellers absorbing aggressive buyers (large holders distributing into demand, liquidity providers). When the absorption ends the demand moves the price; sellers who filled that demand sold below where it settles. Evidence: order flow predicts next-week returns once lagged returns are controlled for (+0.9% a week per SD, t 5.54, 82 coins 2018-22; an EFMA 2025 working paper, unreplicated), from the direction deep research (2026-12-03, ~/kestrel-research/reports/Predicting direction in crypto.md). Disclosed: findings 14 tested taker flow as a weekly cross-sectional picker (exploration half plus BTC, ETH, SOL, 2020-09 to 2025-10): slope +0.17% a week per SD, P 86%, and as money it lost. This note uses only the history before that: BTC and ETH from 2017-08 to 2020-08, whose taker split no study here has read (their prices were seen by other notes). It conditions on flat or down weeks, so it touches the reversals family; the control is other flat or down weeks, so a pass has to come from the flow, not the dip. The sample is small: 'too weak to tell' is the likely result, said now. One run. A study, not a trial.",
+    "rules": "BTCUSDT and ETHUSDT, Sunday closes from 2017-08 to 2020-08 (weeks ending by 2020-08-30). Week's taker share: taker-buy quote volume over quote volume, summed over the week's daily bars. Event week: the week's return at or below zero and its taker share in the top fifth of that coin's previous 52 weeks (needs 52 weeks of history). Control: the other weeks with return at or below zero. Outcome: the next week's log return. Pooled over both coins; 5,000 resamples, seed 0, by week.",
+    "falsification": "(1) At least 30 event weeks, else INSUFFICIENT. Then PROCEED needs both: (2) events' mean next week above the control's with P >= 90%; (3) events' mean next week above one round trip (0.22%). Otherwise KILL. Reported, deciding nothing: each coin; the top-fifth weeks that rose (no absorption); the slope of next week on taker share across all weeks.",
+    "parameters": "Top fifth of 52 weeks; flat or down weeks; next week; fixed.",
+    "costs": "A weekly decision: one round trip (0.22%) per event week."
+  },
+  "implementation": "study:absorbed-buying",
+  "frozen_at": "2026-12-03T12:00:16.835982+00:00",
+  "change_reason": null
+}

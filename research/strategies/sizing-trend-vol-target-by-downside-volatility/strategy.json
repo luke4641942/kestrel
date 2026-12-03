@@ -1,0 +1,28 @@
+{
+  "slug": "sizing-trend-vol-target-by-downside-volatility",
+  "name": "Sizing trend-vol-target by downside volatility",
+  "created_at": "2026-12-03T11:54:49.764378+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T11:54:49.764378+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T12:00:11.463353+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T12:00:42.359790+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-03T12:10:49.950984+00:00",
+      "reason": "FAIL by its frozen rule (Luke, 2026-12-03): beat trend-vol-target on BTC, ETH, SOL 2020-25 but not on Coinbase BTC 2015-17 (2.441 vs 2.554), where it also fell below holding; findings 53."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "created_at": "2026-12-03T11:54:49.762902+00:00",
+  "sections": {
+    "hypothesis": "When BTC's perpetual funding is in the bottom tenth of its last 180 days, BTC's next day and week beat days after a fall of the same size with ordinary funding: market-wide short crowding unwinds upward.",
+    "rationale": "Who pays: leveraged shorts across the market, paying longs to hold and forced to cover when the price stops falling. A market-wide crowd is a bet against crypto as a whole, not a view on one coin, which is why it can differ from findings 45-46 (lone crowded shorts were usually right). Evidence: bottom-decile Binance funding followed by +0.506% in BTC over 24 hours, 2019-2026, extreme positive funding by nothing (a low-tier journal, no out-of-sample test, no costs), from the direction deep research (2026-12-03, ~/kestrel-research/reports/Predicting direction in crypto.md). Family, disclosed: buying after falls is the rejected reversals and dips family (7 notes, 131 trials; below holding at the same exposure, no edge, too weak to tell), and findings 32 and 38 (forced-selling falls bounced no more than ordinary falls) and 47 (market-wide many-crowded-short dates lost on fresh dates) are close relatives. This is not a revival of a member: it is a new who-pays story (market-wide positioning, measured from funding, not price), so it faces the full entry bar, and it must beat matched falls or it is dip-buying. BTC's own funding history has been read for findings 14 (weekly, cross-sectional) and as a feature; this split has not. One run. A study, not a trial.",
+    "rules": "BTCUSDT, Binance USD-M funding (normalised to 8 hours, averaged per UTC day) and spot daily bars, 2020-01 to 2025-10. Event day: the day's mean funding in the bottom tenth of the previous 180 days' daily means (180 needed); a run counts once, its first day, with at least 7 days since the last event. Matched control: days with funding not in the bottom tenth and a 3-day return within 25% of the event's own 3-day return (any date). Outcomes: next day (close to close) and next 7 days, log. Excess: event outcome less its matched days' mean. 5,000 resamples by date, seed 0.",
+    "falsification": "(1) At least 30 events, else INSUFFICIENT. Then PROCEED needs both: (2) the mean next-day excess over matched falls above zero with its 95% interval above zero; (3) the mean next-day return above one round trip (0.17%, BTC's modelled cost). Otherwise KILL. Reported, deciding nothing: the 7-day excess; ETH the same way; the paper's unmatched +24h figure reproduced on our data first (its headline, before our test).",
+    "parameters": "Bottom tenth of 180 days; 7-day gap; 25% match band; fixed.",
+    "costs": "0.17% a round trip (BTC at 330 USDT)."
+  },
+  "implementation": "study:market-negative-funding",
+  "frozen_at": "2026-12-03T12:00:13.759207+00:00",
+  "change_reason": null
+}

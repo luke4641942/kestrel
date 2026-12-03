@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "created_at": "2026-12-03T11:54:49.764378+00:00",
+  "sections": {
+    "hypothesis": "trend-vol-target sized by downside volatility instead of total volatility earns a higher Sharpe after costs than trend-vol-target on BTC, ETH and SOL, because Bitcoin's volatility rises more on up moves than down (the equity leverage effect inverted), so total volatility sizes down in rallies the rule should ride.",
+    "rationale": "Who pays: as for trend-vol-target (trends persist; holders who don't step aside pay in falls). The change: scaling by downside volatility beat total-volatility scaling in 89 of 94 equity anomalies (Wang and Yan, from the direction deep research (2026-12-03, ~/kestrel-research/reports/Predicting direction in crypto.md), figures from a summary), and Bitcoin's asymmetry is reported inverted, so total volatility penalises its up-moves. Disclosed: sizing has barely mattered here (findings 29: vol sizing moved the Sharpe by under 0.1; findings 44), and volatility-managed portfolios mostly failed out of sample (Cederburg et al., JFE 2020). BTC, ETH and SOL 2020-25 are heavily searched and their holdout years are spent, so the 2020-25 runs are in-sample; the one cleaner check is BTC on Coinbase before Binance (2015-11 to 2017-08, findings 50), unseen by this variant. Expected gain: a few hundredths of Sharpe. Runs: 4 (BTC, ETH, SOL 2020-25; BTC Coinbase 2015-17), each a trial.",
+    "rules": "trend-downside-vol (kestrel.strategies.trend.TrendDownsideVol): trend-vol-target's votes (20/60/120 days) and target (50%), with volatility the root mean square of the last 30 days' negative log returns (positive ones as zero) times sqrt(2), annualised. Daily bars, 330 USDT, costs as kestrel.toml. BTC and ETH 2020-01 to 2025-10, SOL 2020-08 to 2025-10 (Binance), BTC 2015-07 to 2017-08 on Coinbase (--venue coinbase). Each compared with trend-vol-target's run on the same market and period.",
+    "falsification": "PASS needs all: (1) its Sharpe beats trend-vol-target's on at least 3 of the 4 runs, including Coinbase BTC; (2) it beats the coin held at its own average exposure on every run (scorecard test 1); (3) worst drawdown within 50% on every run. Otherwise FAIL. A PASS adds a candidate beside trend-vol-target for a forward paper test; it replaces nothing. Reported: the scorecard on each run, exposure, turnover, and the luck bar after these trials.",
+    "parameters": "trend-vol-target's defaults; vol_days 30; sqrt(2) scaling; fixed.",
+    "costs": "kestrel.toml as for trend-vol-target."
+  },
+  "implementation": "trend-downside-vol",
+  "frozen_at": "2026-12-03T12:00:11.463336+00:00",
+  "change_reason": null
+}

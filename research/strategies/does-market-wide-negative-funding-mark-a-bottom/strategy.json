@@ -1,0 +1,28 @@
+{
+  "slug": "does-market-wide-negative-funding-mark-a-bottom",
+  "name": "Does market-wide negative funding mark a bottom",
+  "created_at": "2026-12-03T11:54:49.762902+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-03T11:54:49.762902+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-03T12:00:13.759230+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-03T12:04:38.502739+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-03T12:10:49.949222+00:00",
+      "reason": "KILL by its frozen rule (Luke, 2026-12-03): 35 events; next-day excess over matched falls +0.86%, 95% interval [-0.08%, +1.94%]; the paper's +24h effect reproduced (+0.40%); ETH the other way; findings 54."
+    }
+  ]
+}
