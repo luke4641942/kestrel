@@ -1518,7 +1518,8 @@ def volatile_study(
     symbols: list[str],
     horizon_days: Annotated[int, typer.Option(help="Days after the signal to measure.")] = 7,
     signal: Annotated[
-        str, typer.Option(help="macd (its direction) or stablecoins (supply growth).")
+        str,
+        typer.Option(help="macd (its direction), stablecoins (supply growth) or vwap."),
     ] = "macd",
     research: Annotated[
         str | None,
@@ -1540,6 +1541,12 @@ def volatile_study(
             if note.implementation != wanted:
                 raise ValueError(f"{research} names {note.implementation}, not this study")
         cfg = load_config(config)
+        if signal == "vwap":
+            report = _volatile_vwap(symbols, data_dir, cfg)
+            if research is not None:
+                store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            return
         markets = {}
         for symbol in symbols:
             bars = ParquetStore(data_dir).read(
@@ -1567,6 +1574,55 @@ def volatile_study(
     if research is not None:
         store.mark_backtested(s.slug, note.version)
     typer.echo(format_volatile_study(result))
+
+
+def _volatile_vwap(symbols: list[str], data_dir: Path, cfg: Config) -> str:
+    """VWAP's direction in volatile spells (note does-vwap-tell-which-way-volatile-spells-go):
+    the symbols pooled for the verdicts; each coin apart, and SOL on the 4h warning alone
+    (it has no daily regime), as information."""
+    from kestrel.data.features import REGIME_VOLATILE_4H, attach_regime_volatile
+    from kestrel.studies import volatile_vwap as vv
+
+    holdout = cfg.backtest.holdout_start
+    store = ParquetStore(data_dir)
+
+    def load(symbol: str, daily_regime: bool) -> list[vv.Day]:
+        bars = store.read(symbol, Interval.D1, None, holdout).sort("open_time")
+        if bars.is_empty():
+            raise ValueError(f"no stored {symbol.upper()} 1d bars; ingest them first")
+        if daily_regime:
+            bars = attach_features(bars, ("regime_volatile",), symbol, Interval.D1, data_dir)
+        bars = attach_regime_volatile(bars, symbol, Interval.D1, data_dir, "4h")
+        if REGIME_VOLATILE_4H not in bars.columns:
+            raise ValueError(f"no 4h regime fit for {symbol.upper()}")
+        hourly = store.read(symbol, Interval.H1, None, holdout)
+        if hourly.is_empty():
+            raise ValueError(f"no stored {symbol.upper()} 1h bars; ingest them first")
+        return vv.days(bars, vv.daily_vwap(hourly), symbol.upper())
+
+    pooled = {sym.upper(): load(sym, True) for sym in symbols}
+    a, b = vv.judge(pooled, "daily"), vv.judge(pooled, "4h")
+    extra: list[str] = []
+    for market, rows in pooled.items():
+        one = {market: rows}
+        for flag, name in (("daily", "A"), ("4h", "B")):
+            v = vv.judge(one, flag)  # type: ignore[arg-type]
+            extra.append(
+                f"    {market} ({name}): spread {vv._pct(v.volatile.spread)} "
+                f"(P {vv._p(v.volatile.p_positive)}), up weeks {vv._pct(v.up_mean)}, "
+                f"{v.verdict}"
+            )
+    if "SOLUSDT" not in pooled:
+        try:
+            sol = vv.judge({"SOLUSDT": load("SOLUSDT", False)}, "4h")
+            extra.append(
+                f"    SOLUSDT (B only): spread {vv._pct(sol.volatile.spread)} "
+                f"(P {vv._p(sol.volatile.p_positive)}), up weeks {vv._pct(sol.up_mean)}, "
+                f"{sol.verdict}"
+            )
+        except ValueError as e:
+            extra.append(f"    SOLUSDT: not measured ({e})")
+    return vv.format_result(list(pooled), a, b, extra)
 
 
 @app.command("ingest-attention")
