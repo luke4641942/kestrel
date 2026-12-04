@@ -1431,6 +1431,36 @@ from 2026-11-16) is the test that's left.
     both versions share. The robustness grid moved every parameter, so the trial count (24)
     is above the note's estimate (10-20).
 
+63. **Cash-and-carry still passes on OKX's retail terms, but with less to spare: +5.0% a
+    year against +6.6%, and 2022 lost 11% (2026-12-05, note cash-and-carry-on-okx-s-retail-perps,
+    Part 1; hypothetical; 1 trial, crypto pool 959).** A licensed retail route to shorting
+    now exists: OKX Australia Financial Pty Ltd (AFSL 379035) issues USDT perps to assessed
+    retail clients at up to 2x, over the counter (PDS dated 2026-04-29). The rule of findings
+    17, unchanged, priced on OKX's own spot and swap daily candles (so the basis is modelled
+    for the first time), with OKX's funding (its archive starts 2021-09 and has a gap from
+    2021-10 to mid 2022-01; Binance's fills every missing settlement hour: 66% of the
+    settlements earned are OKX's own), OKX's taker fees (10 bps spot, 5 bps swap) and the
+    1.45x margin call on the swap's own high. 2020-01 to 2025-10, 303 weeks:
+
+    | | A year | P(mean week > 0) | Drawdown | 2022 | Trades | Margin calls |
+    |---|---|---|---|---|---|---|
+    | On OKX's terms | +5.0% | 99% | -11.4% | -11.1% | 68 | 13 |
+    | Same, Binance's funding throughout | +6.4% | | -6.7% | | | |
+    | Findings 17 (Binance funding, no basis) | +6.6% | 100% | -6.6% | -5.9% | 53 | 14 |
+
+    By year: 2020 +9.9%, 2021 +21.2%, 2022 -11.1%, 2023 +1.9%, 2024 +8.7%, 2025 +1.1%. Where
+    it came from (summed weekly): funding +36.3%, basis -0.1%, costs -7.3%. The basis, the
+    original's unknown, turned out to be negligible; the gap to the original is OKX's
+    funding (lower than Binance's, and more often negative in 2022) and its higher spot fee.
+    Weeks held: BTC 88%, ETH 82%, SOL 56% (SOL's OKX swap lists 2021-01-22; 10 wanted weeks
+    unpriced). The Binance-funding run (+6.4%) reproduces the original (+6.6%), so the
+    simulator matches it. All five of the original's tests pass, the stablecoin one by a
+    point (5.0% against 4%); since 2023 it has made +1.9%, +8.7% and +1.1%, near or under a
+    stablecoin. By the note, Part 2 (the holdout year, unread) is allowed; the year is known
+    to have fallen, which is when carry has done worst. A finding about OKX's archive: each
+    monthly file is dated at midnight UTC+8, the previous day in UTC; reading the month from
+    the date dropped one month in nine until it was read from the file name instead.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1549,6 +1579,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Trend-vol-target long and short, (up - down votes) / 3 (hypothetical) | BTC, ETH, SOL 1d 2020-01 to 2025-10 | Sharpe 0.82, 0.84, 0.97 vs 1.23, 1.28, 1.45 long-only; short legs -46%, -35%, -38%. DROP | Rejected (Luke) |
 | Long/short momentum, top 3 vs bottom 3 by 90 days, weekly (hypothetical) | Liquid exploration-half coins + BTC/ETH/SOL with a perp, 2020-01 to 2025-10 | +39%, Sharpe 0.44, mean week +0.13% (P 84%, 95% needed), beta -0.05, positive in 3 of 6 years; long leg +119%, short leg -50%. DROP | Rejected (Luke) |
 | Cash-and-carry: spot long, perp short while 7-day funding is positive (hypothetical) | BTC, ETH, SOL 2020-01 to 2025-10 | +6.6% a year on equity, P 100%, 5 of 6 years positive, drawdown -6.6% (basis not modelled), 53 trades, 14 margin calls: NEEDS-SHORTING (passes every test; needs a real perp) | Needs shorting (Luke) |
+| Cash-and-carry on OKX's retail perps, Part 1 (hypothetical) | BTC, ETH, SOL on OKX 2020-01 to 2025-10 | +5.0% a year, P 99%, drawdown -11.4%, 2022 -11.1%, 68 trades, 13 margin calls; basis -0.1%, funding 66% OKX's own | Part 1 PASS (findings 63); Part 2 (holdout year) allowed, waits for Luke |
 | Study: a coin's first perp listing | 102 exploration-half coins (+ BTC/ETH/SOL), perps first listed 2020-01 to 2025-09 | 30 days after vs the other coins: -15.2% (P(< 0) 100%, 75% below zero), below all 200 placebo draws (median -1.3%); +100% in the 30 days before. Median-coin benchmark -5.5%, BTC -7.9%: EXIT RULE | Validated (Luke); a rule for the altcoin portfolio |
 | Short new perp listings for 30 days, hedged with BTC (hypothetical) | Same 102 events, 3 slots, 2020-01 to 2025-10 | +11%, Sharpe 0.25, mean trade +2.3% (P 80%), 3 of 6 years positive, drawdown -56%; 15 squeeze close-outs, funding -18% of equity, 29 events skipped; unhedged -68%. DROP | Rejected (Luke) |
 | Study: large token unlocks (2%+ of unlocked supply) | 122 unlocks on 12 exploration-half coins, 2020-25 (DefiLlama schedules) | 30 days before vs the other coins: +0.4% (P(< 0) 47%); the same coins on random days -4.5%: KILL. Insiders -7.1% (7 events), large-for-volume -2.1% vs +2.6% | Rejected (Luke) |
