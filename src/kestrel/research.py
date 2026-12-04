@@ -353,6 +353,8 @@ STUDIES = {
     "study:short-monitoring-tag-2": "kestrel short-study monitoring-tag-2",
     # The go-live rule for real money (Luke, 2026-12-04): drafted before its code exists.
     "study:go-live": "kestrel paper go-live",
+    # Cash-and-carry on OKX Australia's retail perps (Luke, 2026-12-05): drafted before its code.
+    "study:cash-and-carry-okx": "kestrel short-study cash-and-carry-okx",
     # VWAP's direction in volatile spells (Luke, 2026-12-03): drafted before its code exists.
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
