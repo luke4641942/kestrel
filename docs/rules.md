@@ -369,6 +369,9 @@ Agreed decisions; changed only for a stated reason.
   2023; Federal Court penalty reported March 2026); ASIC caps retail crypto CFD leverage at
   2:1. Revisit only if a spot strategy passes and shorting would clearly help. Never route
   around this via offshore exchanges or a wrong wholesale status.
+  A licensed retail route exists since 2026 (OKX Australia Financial, AFSL 379035: USDT
+  perps at up to 2x, over the counter); cash-and-carry, re-costed there, failed its holdout
+  year (findings 64) and was dropped (Luke, 2026-12-05).
 - **Multi-strategy portfolios.** Strategies emit target positions, never orders; an
   allocator would own the wallet and net orders before the `ExecutionVenue`. Every
   strategy/weight combination tried counts as a trial; weights come from a rule.
