@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Annotated, Any, cast
 
 import httpx
+import numpy as np
 import polars as pl
 import typer
 
@@ -951,7 +952,8 @@ def short_study(
         str,
         typer.Argument(
             help="btc-regime-trend, btc-rotation, trend-vol-target, long-short-momentum, "
-            "cash-and-carry, perp-listing, monitoring-tag or monitoring-tag-2."
+            "cash-and-carry, cash-and-carry-okx, perp-listing, monitoring-tag or "
+            "monitoring-tag-2."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -974,6 +976,9 @@ def short_study(
         return
     if name == "monitoring-tag-2":
         _tag_short_2(research_dir, data_dir, config)
+        return
+    if name == "cash-and-carry-okx":
+        _carry_okx(research_dir, data_dir, config)
         return
     if name not in shorting.NOTES:
         typer.echo(f"no shorting study {name!r}; one of {', '.join(shorting.NOTES)}", err=True)
@@ -1684,6 +1689,138 @@ def min_order_study(
         raise typer.Exit(code=1) from None
     store.mark_backtested(s.slug, note.version)
     typer.echo(report)
+
+
+@app.command("ingest-okx")
+def ingest_okx(
+    end: Annotated[str, typer.Option(help="Last month to fetch, YYYY-MM.")],
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """OKX's daily candles (BTC, ETH, SOL spot and USDT swaps, from 2019-12) and its swap
+    funding archive (from 2021-09), for the OKX cash-and-carry study (kestrel.data.okx).
+    Public data, no keys; each instrument is rewritten and a revision reported."""
+    from kestrel.data import okx
+    from kestrel.studies import carry_okx
+
+    last = Month.parse(end)
+    stop = datetime(last.year + (last.month == 12), last.month % 12 + 1, 1, tzinfo=UTC)
+    begin = datetime(2019, 12, 1, tzinfo=UTC)
+    try:
+        with okx.client() as http:
+            for coin in carry_okx.COINS:
+                for inst in (carry_okx.spot_inst(coin), carry_okx.swap_inst(coin)):
+                    frame = okx.daily_candles(http, inst, begin, stop)
+                    note = okx.save(data_dir, "candles", inst, frame)
+                    first = str(frame["open_time"].min()) if frame.height else "none"
+                    typer.echo(f"{inst}: {frame.height} days from {first}")
+                    if note:
+                        typer.echo(f"  {note}")
+                fam = f"{coin}-USDT"
+                fund = okx.funding(
+                    http, fam, datetime(2021, 1, 1, tzinfo=UTC), stop - timedelta(days=1)
+                )
+                fund = fund.filter(pl.col("time") < stop)
+                note = okx.save(data_dir, "funding", carry_okx.swap_inst(coin), fund)
+                first = str(fund["time"].min()) if fund.height else "none"
+                typer.echo(f"{fam} funding: {fund.height} settlements from {first}")
+                if note:
+                    typer.echo(f"  {note}")
+    except (httpx.HTTPError, ValueError) as e:
+        typer.echo(f"OKX ingest failed: {e}", err=True)
+        raise typer.Exit(code=1) from None
+
+
+def _carry_okx(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """Part 1 of note cash-and-carry-on-okx-s-retail-perps: 2020-01 to the holdout."""
+    from kestrel.data import okx
+    from kestrel.data.panel import load_panel
+    from kestrel.studies import carry_okx as co
+    from kestrel.studies import shorting
+    from kestrel.studies.cross_section import perp_funding
+    from kestrel.validation.deflated import trial_set
+    from kestrel.validation.log import Look, Study, ValidationLog
+
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(co.NOTE)
+        if note.implementation != co.IMPLEMENTATION:
+            raise ValueError(f"{co.NOTE} names {note.implementation}, not {co.IMPLEMENTATION}")
+        cfg = load_config(config)
+        holdout = cfg.backtest.holdout_start
+        last = holdout - timedelta(days=1)
+        symbols = [f"{c}USDT" for c in co.COINS]
+        panel = load_panel(
+            ParquetStore(data_dir), symbols, Interval.D1, Month(2019, 9),
+            Month(last.year, last.month),
+        ).filter(pl.col("open_time") < holdout)  # fmt: skip
+        tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+        binance = {}
+        for sym in symbols:
+            f = perp_funding(str(data_dir), sym)
+            if f is None:
+                raise ValueError(f"no stored Binance funding for {sym}")
+            binance[sym] = f.filter(pl.col("time") < holdout).sort("time")
+        g = shorting.grid(panel, dict(binance), tiers)
+        legs = {}
+        for coin, sym in zip(co.COINS, symbols, strict=True):
+            j = g.symbols.index(sym)
+            band = {
+                d: float(g.band[i, j]) for i, d in enumerate(g.days) if g.band[i, j] == g.band[i, j]
+            }
+            frames = [okx.load(data_dir, "candles", co.spot_inst(coin)),
+                      okx.load(data_dir, "candles", co.swap_inst(coin)),
+                      okx.load(data_dir, "funding", co.swap_inst(coin))]  # fmt: skip
+            if any(f is None for f in frames):
+                raise ValueError(f"no stored OKX data for {coin}: run kestrel ingest-okx first")
+            spot, swap, fund = (
+                f.filter(pl.col(f.columns[0]) < holdout) for f in frames if f is not None
+            )
+            legs[coin] = co.Leg(spot, swap, fund, binance[sym], band)
+        start = datetime(2020, 1, 1, tzinfo=UTC)
+        result = co.simulate(legs, start, holdout)
+        result.tests = co.part1_tests(result)
+        on_binance = co.simulate(legs, start, holdout, source="binance")
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    verdict = "PASS" if result.passes else "FAIL"
+    text = (
+        co.format_result(
+            f"Cash-and-carry on OKX's retail perps, Part 1 (note {co.NOTE})", result, on_binance
+        )
+        + f"\n\nPart 1 verdict: {verdict}"
+        + (" (Part 2, the holdout year, is allowed)" if result.passes else " (no holdout read)")
+    )
+    sharpe = co.sharpe_weekly(result.returns)
+    log = ValidationLog(data_dir)
+    log.save(
+        Study(
+            kind="short-study", strategy=co.IMPLEMENTATION, symbol="UNIVERSE", interval="1d",
+            start=str(result.first), end=str(result.last), looks=[Look({}, sharpe)],
+            verdict=verdict, detail={"note": co.NOTE, "hypothetical": True, "part": 1},
+        )
+    )  # fmt: skip
+    trials = trial_set(RunStore(data_dir).summaries(), log.studies())
+    store.mark_backtested(s.slug, note.version)
+    from kestrel.provenance import code_version
+
+    version = code_version()
+    commit = (
+        None if version.commit is None else version.commit + ("-dirty" if version.dirty else "")
+    )
+    ends = [w + timedelta(days=7) for w in _mondays(result)]
+    stable = np.full(result.weeks, (1 + shorting.STABLECOIN_YIELD) ** (1 / 52) - 1)
+    outcome = shorting.Outcome(
+        "cash-and-carry-okx", text, [("UNIVERSE", sharpe)], verdict, {"part": 1}, [result],
+        {"Cash-and-carry on OKX": (ends, result.returns), "A 4% stablecoin yield": (ends, stable)},
+    )  # fmt: skip
+    saved = shorting.save(outcome, co.NOTE, data_dir, commit)
+    typer.echo(text)
+    typer.echo(f"\nLogged 1 trial; the main pool now has {trials.count}. Saved: {saved}")
+
+
+def _mondays(r: Any) -> list[Any]:
+    return [r.first + timedelta(days=7 * k) for k in range(r.weeks)]
 
 
 @app.command("direction-study")
