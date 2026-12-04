@@ -130,3 +130,35 @@ def test_the_study_needs_its_frozen_note(tmp_path: Path) -> None:
     )  # fmt: skip
     assert got.exit_code == 1
     assert co.NOTE in got.output
+
+
+def frozen_note(root: Path) -> None:
+    from kestrel.research import SECTIONS, ResearchStore
+
+    store = ResearchStore(root)
+    made = store.create("Cash-and-carry on OKX's retail perps")
+    assert made.slug == co.NOTE
+    store.edit(co.NOTE, 1, dict.fromkeys(SECTIONS, "x"), co.IMPLEMENTATION)
+    store.freeze(co.NOTE, 1)
+
+
+def test_the_holdout_year_needs_its_frozen_note(tmp_path: Path) -> None:
+    got = CliRunner().invoke(
+        app, ["short-study", "cash-and-carry-okx", "--holdout-year",
+              "--research-dir", str(tmp_path / "r"), "--data-dir", str(tmp_path)],
+    )  # fmt: skip
+    assert got.exit_code == 1
+    assert co.NOTE in got.output
+
+
+def test_the_holdout_year_is_read_once(tmp_path: Path) -> None:
+    frozen_note(tmp_path / "r")
+    used = tmp_path / "d" / "holdout" / f"{co.NOTE}.json"
+    used.parent.mkdir(parents=True)
+    used.write_text("{}")
+    got = CliRunner().invoke(
+        app, ["short-study", "cash-and-carry-okx", "--holdout-year",
+              "--research-dir", str(tmp_path / "r"), "--data-dir", str(tmp_path / "d")],
+    )  # fmt: skip
+    assert got.exit_code == 1
+    assert "used once" in got.output

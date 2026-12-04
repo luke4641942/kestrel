@@ -961,6 +961,13 @@ def short_study(
     config: Annotated[
         Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
     ] = Path("kestrel.toml"),
+    holdout_year: Annotated[
+        bool,
+        typer.Option(
+            "--holdout-year",
+            help="cash-and-carry-okx only: its Part 2, the holdout year, once (not a trial).",
+        ),
+    ] = False,
 ) -> None:
     """A hypothetical shorting study (docs/rules.md, "Parked"), run once from its
     frozen note, before the holdout. Each market is logged as a trial; a pass is
@@ -978,7 +985,10 @@ def short_study(
         _tag_short_2(research_dir, data_dir, config)
         return
     if name == "cash-and-carry-okx":
-        _carry_okx(research_dir, data_dir, config)
+        if holdout_year:
+            _carry_okx_holdout(research_dir, data_dir, config)
+        else:
+            _carry_okx(research_dir, data_dir, config)
         return
     if name not in shorting.NOTES:
         typer.echo(f"no shorting study {name!r}; one of {', '.join(shorting.NOTES)}", err=True)
@@ -1730,13 +1740,131 @@ def ingest_okx(
         raise typer.Exit(code=1) from None
 
 
-def _carry_okx(research_dir: Path, data_dir: Path, config: Path) -> None:
-    """Part 1 of note cash-and-carry-on-okx-s-retail-perps: 2020-01 to the holdout."""
+def _okx_legs(data_dir: Path, cfg: Any, until: datetime) -> dict[str, Any]:
+    """The OKX cash-and-carry study's inputs for every coin, with nothing from ``until`` on:
+    OKX's candles and funding, Binance's funding (the fill) and kestrel's spread bands."""
     from kestrel.data import okx
     from kestrel.data.panel import load_panel
     from kestrel.studies import carry_okx as co
     from kestrel.studies import shorting
     from kestrel.studies.cross_section import perp_funding
+
+    last = until - timedelta(days=1)
+    symbols = [f"{c}USDT" for c in co.COINS]
+    panel = load_panel(
+        ParquetStore(data_dir), symbols, Interval.D1, Month(2019, 9), Month(last.year, last.month)
+    ).filter(pl.col("open_time") < until)
+    tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+    binance = {}
+    for sym in symbols:
+        f = perp_funding(str(data_dir), sym)
+        if f is None:
+            raise ValueError(f"no stored Binance funding for {sym}")
+        binance[sym] = f.filter(pl.col("time") < until).sort("time")
+    g = shorting.grid(panel, dict(binance), tiers)
+    legs = {}
+    for coin, sym in zip(co.COINS, symbols, strict=True):
+        j = g.symbols.index(sym)
+        band = {d: float(g.band[i, j]) for i, d in enumerate(g.days) if np.isfinite(g.band[i, j])}
+        frames = [
+            okx.load(data_dir, "candles", co.spot_inst(coin)),
+            okx.load(data_dir, "candles", co.swap_inst(coin)),
+            okx.load(data_dir, "funding", co.swap_inst(coin)),
+        ]
+        if any(f is None for f in frames):
+            raise ValueError(f"no stored OKX data for {coin}: run kestrel ingest-okx first")
+        spot, swap, fund = (f.filter(pl.col(f.columns[0]) < until) for f in frames if f is not None)
+        legs[coin] = co.Leg(spot, swap, fund, binance[sym], band)
+    return legs
+
+
+HOLDOUT_END = datetime(2026, 11, 1, tzinfo=UTC)
+"""The end of the holdout year that note cash-and-carry-on-okx-s-retail-perps scores."""
+
+
+def _carry_okx_holdout(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """Part 2 of note cash-and-carry-on-okx-s-retail-perps: the holdout year, once. Part 1 is
+    re-run first (deterministic) to confirm it passed and to take its drawdown. Not a trial;
+    recorded once in data/holdout/."""
+    import json as _json
+
+    from kestrel.studies import carry_okx as co
+
+    store = ResearchStore(research_dir)
+    target = Path(data_dir) / "holdout" / f"{co.NOTE}.json"
+    try:
+        _, note = store.require_testable(co.NOTE)
+        if note.implementation != co.IMPLEMENTATION:
+            raise ValueError(f"{co.NOTE} names {note.implementation}, not {co.IMPLEMENTATION}")
+        if target.exists():
+            raise ValueError(f"{co.NOTE} has already used the holdout; it is used once")
+        cfg = load_config(config)
+        holdout = cfg.backtest.holdout_start
+        part1 = co.simulate(
+            _okx_legs(data_dir, cfg, holdout), datetime(2020, 1, 1, tzinfo=UTC), holdout
+        )
+        part1.tests = co.part1_tests(part1)
+        if not part1.passes:
+            raise ValueError("Part 1 doesn't pass, so the note allows no holdout read")
+        legs = _okx_legs(data_dir, cfg, HOLDOUT_END)
+        for coin, leg in legs.items():
+            for name, frame, col in (
+                ("spot", leg.spot, "open_time"),
+                ("swap", leg.swap, "open_time"),
+            ):
+                if frame.is_empty() or frame[col].max() < HOLDOUT_END - timedelta(days=1):
+                    raise ValueError(
+                        f"OKX {coin} {name} candles stop before the holdout year ends: "
+                        "run kestrel ingest-okx --end 2026-10"
+                    )
+        hours = {}
+        for coin, leg in legs.items():
+            merged = co.settlements(leg).filter(
+                (pl.col("time") >= holdout) & (pl.col("time") < HOLDOUT_END)
+            )
+            hours[coin] = (merged.height, int(merged["okx"].sum()))
+        typer.echo(f"HOLDOUT USED: {co.IMPLEMENTATION} on BTC, ETH, SOL (OKX) for {co.NOTE} "
+                   f"v{note.version}")  # fmt: skip
+        result = co.simulate(legs, holdout, HOLDOUT_END)
+        result.tests = co.part2_tests(result, part1.max_drawdown)
+        on_binance = co.simulate(legs, holdout, HOLDOUT_END, source="binance")
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    total = float(np.prod(1 + result.returns) - 1)
+    days = (HOLDOUT_END - holdout).days
+    text = "\n".join([
+        co.format_result(f"Cash-and-carry on OKX's retail perps, Part 2: the holdout year "
+                         f"(note {co.NOTE})", result, None),
+        f"  The year: {total:+.1%} on equity (4% bar); Part 1's drawdown {part1.max_drawdown:.1%}, "
+        f"so the limit is {2 * part1.max_drawdown:.1%}",
+        "  Settlements in the year (all / OKX's own): "
+        + ", ".join(f"{c} {n} / {k}" for c, (n, k) in hours.items())
+        + f" (about {3 * days} expected each at 8-hourly)",
+        f"  On Binance's funding (stored only to the holdout): {on_binance.annual:+.1%} a year",
+        "",
+        f"Part 2 verdict: {'PASS' if result.passes else 'FAIL'}",
+    ])  # fmt: skip
+    target.parent.mkdir(parents=True, exist_ok=True)
+    doc = {
+        "research": co.NOTE, "version": note.version,
+        "recorded_at": datetime.now(UTC).isoformat(), "start": holdout.isoformat(),
+        "end": HOLDOUT_END.isoformat(), "total_return": total, "annual": result.annual,
+        "max_drawdown": result.max_drawdown, "trades": result.trades,
+        "margin_calls": result.margin_calls, "funding": result.funding, "basis": result.basis,
+        "costs": result.costs, "okx_share": result.okx_share, "held_share": result.held_share,
+        "weekly_returns": result.returns.tolist(), "tests": result.tests,
+        "passes": result.passes, "part1_max_drawdown": part1.max_drawdown, "report": text,
+    }  # fmt: skip
+    target.write_text(_json.dumps(doc, indent=2, default=str))
+    typer.echo(text)
+    typer.echo(f"\nRecorded in {target} (once; not a trial).")
+
+
+def _carry_okx(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """Part 1 of note cash-and-carry-on-okx-s-retail-perps: 2020-01 to the holdout."""
+    from kestrel.studies import carry_okx as co
+    from kestrel.studies import shorting
     from kestrel.validation.deflated import trial_set
     from kestrel.validation.log import Look, Study, ValidationLog
 
@@ -1747,35 +1875,7 @@ def _carry_okx(research_dir: Path, data_dir: Path, config: Path) -> None:
             raise ValueError(f"{co.NOTE} names {note.implementation}, not {co.IMPLEMENTATION}")
         cfg = load_config(config)
         holdout = cfg.backtest.holdout_start
-        last = holdout - timedelta(days=1)
-        symbols = [f"{c}USDT" for c in co.COINS]
-        panel = load_panel(
-            ParquetStore(data_dir), symbols, Interval.D1, Month(2019, 9),
-            Month(last.year, last.month),
-        ).filter(pl.col("open_time") < holdout)  # fmt: skip
-        tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
-        binance = {}
-        for sym in symbols:
-            f = perp_funding(str(data_dir), sym)
-            if f is None:
-                raise ValueError(f"no stored Binance funding for {sym}")
-            binance[sym] = f.filter(pl.col("time") < holdout).sort("time")
-        g = shorting.grid(panel, dict(binance), tiers)
-        legs = {}
-        for coin, sym in zip(co.COINS, symbols, strict=True):
-            j = g.symbols.index(sym)
-            band = {
-                d: float(g.band[i, j]) for i, d in enumerate(g.days) if g.band[i, j] == g.band[i, j]
-            }
-            frames = [okx.load(data_dir, "candles", co.spot_inst(coin)),
-                      okx.load(data_dir, "candles", co.swap_inst(coin)),
-                      okx.load(data_dir, "funding", co.swap_inst(coin))]  # fmt: skip
-            if any(f is None for f in frames):
-                raise ValueError(f"no stored OKX data for {coin}: run kestrel ingest-okx first")
-            spot, swap, fund = (
-                f.filter(pl.col(f.columns[0]) < holdout) for f in frames if f is not None
-            )
-            legs[coin] = co.Leg(spot, swap, fund, binance[sym], band)
+        legs = _okx_legs(data_dir, cfg, holdout)
         start = datetime(2020, 1, 1, tzinfo=UTC)
         result = co.simulate(legs, start, holdout)
         result.tests = co.part1_tests(result)
