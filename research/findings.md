@@ -1474,6 +1474,24 @@ from 2026-11-16) is the test that's left.
     record since 2023 now reads +1.9%, +8.7%, +1.1% and +0.2% on OKX's terms: a stablecoin
     has done about as well with no counterparty, margin or derivatives account.
 
+65. **The perp-listing short can't be tested on the holdout year: Binance no longer lists a
+    perp after a coin's spot run, so the event no longer happens (2026-12-05, note
+    the-perp-listing-short-on-the-holdout-year; a revival for "too weak to tell"; INSUFFICIENT;
+    holdout read once, 1 trial, crypto pool 960).** The revival's one change was more data:
+    the perps first listed from 2025-11 to 2026-10. Binance's archive (every funding symbol
+    ever, delisted ones included) has 937 USDT-M perps; 36 were new on coins with spot bars
+    outside the confirmation half, and every one of them launched on or before its spot
+    listing (11 the same day, 25 before spot existed). None had the 60 days of spot before
+    it that the event needs, so there were 0 new events against the 10 the note required,
+    and nothing is decided. The pooled run reproduces the original exactly (102 events, 73
+    trades, 29 skipped for a full book, 15 close-outs, funding -18.1%, mean trade +2.31%, P
+    80%; +11.4% to 2026-11, Sharpe 0.23, drawdown -56.3%), a check on the code. What it says
+    about the idea: findings 18's who-pays story (pessimists can't short a small coin until
+    its perp arrives after a run) described a listing pattern Binance has stopped using; the
+    effect, if real, has no events going forward, so the short can't be traded and the exit
+    rule ("don't hold a coin through its first month of perps") applies only to older
+    listings. The family's one revival of this mode is spent.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1594,6 +1612,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Long/short momentum, top 3 vs bottom 3 by 90 days, weekly (hypothetical) | Liquid exploration-half coins + BTC/ETH/SOL with a perp, 2020-01 to 2025-10 | +39%, Sharpe 0.44, mean week +0.13% (P 84%, 95% needed), beta -0.05, positive in 3 of 6 years; long leg +119%, short leg -50%. DROP | Rejected (Luke) |
 | Cash-and-carry: spot long, perp short while 7-day funding is positive (hypothetical) | BTC, ETH, SOL 2020-01 to 2025-10 | +6.6% a year on equity, P 100%, 5 of 6 years positive, drawdown -6.6% (basis not modelled), 53 trades, 14 margin calls: NEEDS-SHORTING (passes every test; needs a real perp) | Needs shorting (Luke); dropped 2026-12-05 after its OKX holdout year (findings 64) |
 | Cash-and-carry on OKX's retail perps, Part 1 (hypothetical) | BTC, ETH, SOL on OKX 2020-01 to 2025-10 | +5.0% a year, P 99%, drawdown -11.4%, 2022 -11.1%, 68 trades, 13 margin calls; basis -0.1%, funding 66% OKX's own | Part 1 PASS (findings 63); Part 2 FAILED, +0.2% in the holdout year (findings 64); rejected, cash-and-carry dropped (Luke, 2026-12-05) |
+| The perp-listing short on the holdout year (revival, hypothetical) | Original 102 events + the holdout year's new perps | 0 new events: all 36 new perps launched on or before their spot listing; pooled run reproduces the original (+11.4%, Sharpe 0.23, drawdown -56%) | INSUFFICIENT (findings 65); decision waits for Luke |
 | Study: a coin's first perp listing | 102 exploration-half coins (+ BTC/ETH/SOL), perps first listed 2020-01 to 2025-09 | 30 days after vs the other coins: -15.2% (P(< 0) 100%, 75% below zero), below all 200 placebo draws (median -1.3%); +100% in the 30 days before. Median-coin benchmark -5.5%, BTC -7.9%: EXIT RULE | Validated (Luke); a rule for the altcoin portfolio |
 | Short new perp listings for 30 days, hedged with BTC (hypothetical) | Same 102 events, 3 slots, 2020-01 to 2025-10 | +11%, Sharpe 0.25, mean trade +2.3% (P 80%), 3 of 6 years positive, drawdown -56%; 15 squeeze close-outs, funding -18% of equity, 29 events skipped; unhedged -68%. DROP | Rejected (Luke) |
 | Study: large token unlocks (2%+ of unlocked supply) | 122 unlocks on 12 exploration-half coins, 2020-25 (DefiLlama schedules) | 30 days before vs the other coins: +0.4% (P(< 0) 47%); the same coins on random days -4.5%: KILL. Insiders -7.1% (7 events), large-for-volume -2.1% vs +2.6% | Rejected (Luke) |
@@ -1640,6 +1659,7 @@ from this table and one change; each mode of a family may be revived once.
 | Breakouts | 3 notes, 142 trials | *Below holding at the same exposure:* channel-breakout (Sharpe under half of holding, failed walk-forward), squeeze-breakout (also 16-22 trades), basket-breakout (also drawdowns of -62% and -77%, over the limit). |
 | Low risk | 1 note, 30 trials | *Below holding at the same exposure:* low-vol-3 (Sharpe 0.83 against 0.84 for BTC at the same exposure; it held BTC, ETH and BNB, findings 40). |
 | Minute-chart methods | 2 notes, 6 trials | *No edge before costs:* order-flow (ETH and SOL 5m, negative before costs). *Edge eaten by costs:* choch-fvg (about +0.04R a trade before costs against 0.59R of costs). |
+| Hypothetical shorting (rejected 2026-12-05, when cash-and-carry was dropped) | 11 notes, 12 trials (the Monitoring Tag and delisting shorts were studies, not trials) | *Below holding at the same exposure* (adding a short side made each rule worse but in 2022): the btc-regime-trend, G1 and trend-vol-target mirrors. *No edge before costs:* long/short momentum (the short leg lost 50%). *Too weak to tell:* the perp-listing short (+2.3% a trade, P 80%; its revival found no new events, findings 65); the Monitoring Tag short (revived once, failed, findings 51); the delisting short (too few events, and negative). *Failed out of sample:* cash-and-carry (passed 2020-25, +0.2% in its holdout year on OKX, findings 64). |
 
 Not rejected, though every decision in it is a drop: **Momentum and rotation** (10 notes,
 110 trials), because its BTC-regime rotation (G1) is pursued, listed under exploration
