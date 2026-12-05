@@ -1533,8 +1533,8 @@ from 2026-11-16) is the test that's left.
     As money (information, the study's own net months compounded, no new run): 330 USDT
     became 403 over 15.6 years (+1.3% a year compounded), drawdown -26.7%, 92 of 187 months up;
     by year 2008 +19.9%, 2009 +11.7%, 2010 -8.4%, 2014 -12.1%, and between -1.5% and +6.8%
-    from 2015. Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Nothing is decided by
-    the record until Luke reads it; the note's rule says reject.
+    from 2015. Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Note rejected (Luke,
+    2026-12-05).
 
 67. **Month-end hedge flows do move currencies into the 4pm fix, by a hair: PROCEED
     (2026-12-05, note do-month-end-hedge-flows-move-currencies-into, `kestrel fx-study
@@ -1704,7 +1704,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
-| Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; awaiting Luke |
+| Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; rejected (Luke) |
 | Study: month-end hedge flow into the London 4pm fix (Melvin-Prins) | 7 USD pairs, 189 month-ends 2007-04 to 2022-12, hourly | Fix-hour slope after 2015 -0.0121 (t -2.06); net +3.7 bps a trade [+0.2, +7.0] over 648 trades; passes all 6 tests, thinly | PROCEED (findings 67); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
