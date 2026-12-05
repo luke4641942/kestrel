@@ -19,7 +19,10 @@ the forex holdout starts 2023-01-01 (the macro data isn't market data, but nothi
 is kept). Duplicate rows are an error, reported, never repaired; an edition the OECD has no
 rows for is reported.
 
-Stored as ``<data>/macro/oecd-revisions.parquet``, replaced atomically.
+Stored as ``<data>/macro/oecd-revisions.parquet``, replaced atomically. The FX value study
+(note does-real-exchange-rate-value-pick-currencies) needs a 5-year CPI change, so it fetches
+CPI alone with six years of history per edition into its own file (``CPI_6Y``), leaving the
+economic-momentum data as it was.
 """
 
 from __future__ import annotations
@@ -109,18 +112,26 @@ def parse(text: str) -> pl.DataFrame:
     return frame.filter(pl.Series(keep, dtype=pl.Boolean)) if keep else frame
 
 
-def url(batch: Sequence[str]) -> str:
-    return f"{API}{'+'.join(AREAS)}..{'+'.join(MEASURES)}...{'+'.join(batch)}"
+CPI_6Y = "oecd-cpi-6y"
+"""The FX value study's file: CPI only, six years of history per edition."""
+
+
+def url(batch: Sequence[str], measures: Sequence[str] = MEASURES) -> str:
+    return f"{API}{'+'.join(AREAS)}..{'+'.join(measures)}...{'+'.join(batch)}"
 
 
 def _get(
-    http: httpx.Client, batch: Sequence[str], sleep: Callable[[float], None]
+    http: httpx.Client,
+    batch: Sequence[str],
+    sleep: Callable[[float], None],
+    measures: Sequence[str] = MEASURES,
+    years_before: int = YEARS_BEFORE,
 ) -> httpx.Response:
     """One request, waiting and retrying when the OECD answers 429 (its rate limit)."""
     for attempt in range(RETRIES + 1):
         response = http.get(
-            url(batch),
-            params={"startPeriod": f"{int(batch[0][:4]) - YEARS_BEFORE}-01"},
+            url(batch, measures),
+            params={"startPeriod": f"{int(batch[0][:4]) - years_before}-01"},
             headers={
                 "User-Agent": USER_AGENT,
                 "Accept": "application/vnd.sdmx.data+csv; charset=utf-8",
@@ -139,15 +150,17 @@ def fetch(
     sleep: Callable[[float], None] = time.sleep,
     progress: Callable[[str, int], None] | None = None,
     batch_size: int = BATCH,
+    measures: Sequence[str] = MEASURES,
+    years_before: int = YEARS_BEFORE,
 ) -> tuple[pl.DataFrame, list[str]]:
-    """Every edition in ``wanted`` with at least YEARS_BEFORE years of history, ``batch_size``
-    editions a request; the editions the OECD had no rows for."""
+    """Every edition in ``wanted`` with at least ``years_before`` years of history of
+    ``measures``, ``batch_size`` editions a request; the editions the OECD had no rows for."""
     parts: list[pl.DataFrame] = []
     empty: list[str] = []
     batches = [list(wanted[i : i + batch_size]) for i in range(0, len(wanted), batch_size)]
     done = 0
     for i, batch in enumerate(batches):
-        response = _get(http, batch, sleep)
+        response = _get(http, batch, sleep, measures, years_before)
         got: set[str] = set()
         if response.status_code != 404:  # 404 is the OECD's "no results"
             response.raise_for_status()
@@ -170,21 +183,22 @@ def fetch(
     return frame, empty
 
 
-def path(data_dir: Path | str) -> Path:
-    return Path(data_dir) / "macro" / "oecd-revisions.parquet"
+def path(data_dir: Path | str, name: str = "oecd-revisions") -> Path:
+    return Path(data_dir) / "macro" / f"{name}.parquet"
 
 
-def save(frame: pl.DataFrame, data_dir: Path | str) -> Path:
-    target = path(data_dir)
+def save(frame: pl.DataFrame, data_dir: Path | str, name: str = "oecd-revisions") -> Path:
+    target = path(data_dir, name)
     target.parent.mkdir(parents=True, exist_ok=True)
     write_atomically(target, lambda tmp: frame.sort(KEY).write_parquet(tmp))
     return target
 
 
-def load(data_dir: Path | str) -> pl.DataFrame:
-    target = path(data_dir)
+def load(data_dir: Path | str, name: str = "oecd-revisions") -> pl.DataFrame:
+    target = path(data_dir, name)
     if not target.exists():
-        raise RevisionsError("no OECD revisions data; run kestrel ingest-oecd-revisions")
+        hint = " --cpi-6y" if name == CPI_6Y else ""
+        raise RevisionsError(f"no OECD revisions data; run kestrel ingest-oecd-revisions{hint}")
     return pl.read_parquet(target)
 
 

@@ -25,6 +25,7 @@ import shlex
 import shutil
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -632,7 +633,7 @@ def _commit() -> str | None:
 
 @app.command("fx-study")
 def fx_study(
-    study: Annotated[str, typer.Argument(help="fomc-dollar or economic-momentum.")],
+    study: Annotated[str, typer.Argument(help="fomc-dollar, economic-momentum or fx-value.")],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
     config: Annotated[
@@ -649,6 +650,7 @@ def fx_study(
     notes = {
         "fomc-dollar": ("does-the-dollar-fall-against-other-currencies-on", "study:fomc-dollar"),
         "economic-momentum": ("does-economic-momentum-pick-currencies", "study:economic-momentum"),
+        "fx-value": ("does-real-exchange-rate-value-pick-currencies", "study:fx-value"),
     }
     if study not in notes:
         typer.echo(f"no forex study {study!r}; one of {', '.join(notes)}", err=True)
@@ -665,8 +667,9 @@ def fx_study(
         holdout = cfg.fx.holdout_start
         markup = float(cfg.fx.financing_markup_pct) / 100
         rates = Rates.load(data_dir)
-        if study == "economic-momentum":
-            report, saved = _economic_momentum(data_dir, slug, rates, markup, holdout)
+        if study in ("economic-momentum", "fx-value"):
+            run_study = _economic_momentum if study == "economic-momentum" else _fx_value
+            report, saved = run_study(data_dir, slug, rates, markup, holdout)
             store.mark_backtested(s.slug, note.version)
             typer.echo(report)
             typer.echo(f"Saved: {saved}")
@@ -709,6 +712,18 @@ def _economic_momentum(
         inputs[end] = em.Inputs(market, real, revised)
     result = em.study(inputs["ny"], inputs["utc"])
     result.notes = notes
+    for name, series in _fx_overlap_series(data_dir).items():
+        result.overlap[name] = em.correlation(result.ny, series)
+    report = em.format_result(result)
+    return report, em.save(result, slug, report, data_dir, _commit())
+
+
+def _fx_overlap_series(data_dir: Path) -> dict[str, dict[date, float]]:
+    """Monthly returns of the saved forex trend and carry runs and of trend-vol-target on BTC
+    (2020-01 start, the latest run), for a forex study's overlap correlations."""
+    from kestrel.studies import economic_momentum as em
+
+    out: dict[str, dict[date, float]] = {}
     for run_dir in sorted((data_dir / "fx" / "runs").glob("*/run.json")):
         meta = json.loads(run_dir.read_text())
         name = {"forex-trend-across-the-10-pairs": "forex trend",
@@ -716,9 +731,7 @@ def _economic_momentum(
             (meta.get("research") or {}).get("slug", ""))  # fmt: skip
         if name:
             eq = pl.read_parquet(run_dir.parent / "equity.parquet")
-            result.overlap[name] = em.correlation(
-                result.ny, em.monthly_returns(eq["close_time"].to_list(), eq["equity"].to_list())
-            )
+            out[name] = em.monthly_returns(eq["close_time"].to_list(), eq["equity"].to_list())
     crypto = []
     for run_json in (data_dir / "runs").glob("*/run.json"):
         meta = json.loads(run_json.read_text())
@@ -727,11 +740,66 @@ def _economic_momentum(
             crypto.append((meta["created_at"], run_json.parent))
     if crypto:
         eq = pl.read_parquet(max(crypto)[1] / "equity.parquet")
-        result.overlap["trend-vol-target BTC (2020-22)"] = em.correlation(
-            result.ny, em.monthly_returns(eq["close_time"].to_list(), eq["equity"].to_list())
+        out["trend-vol-target BTC (2020-22)"] = em.monthly_returns(
+            eq["close_time"].to_list(), eq["equity"].to_list()
         )
-    report = em.format_result(result)
-    return report, em.save(result, slug, report, data_dir, _commit())
+    return out
+
+
+def _fx_value(
+    data_dir: Path, slug: str, rates: Any, markup: float, holdout: datetime
+) -> tuple[str, Path]:
+    """The FX value study on both day ends, with the overlap correlations."""
+    from kestrel.data import fx
+    from kestrel.data import oecd_revisions as oecd
+    from kestrel.studies import economic_momentum as em
+    from kestrel.studies import fx_value as fv
+
+    frame = oecd.load(data_dir, oecd.CPI_6Y)
+    wanted = {f"{em.from_index(em.month_index(fv.FIRST_DECISION) - 1):%Y%m}",
+              f"{em.from_index(em.month_index(fv.LAST_DECISION) - 1):%Y%m}"}  # fmt: skip
+    have = set(frame["edition"].unique().to_list())
+    if not wanted <= have:
+        raise ValueError(f"the CPI file lacks editions {sorted(wanted - have)}; re-ingest")
+    revised_edition = max(have)
+    real_editions = frame.filter(pl.col("edition") != revised_edition)
+    revised_rows = frame.filter(pl.col("edition") == revised_edition)
+    real, revised = fv.prepare_cpi(real_editions, revised_rows, revised_edition)
+    since = datetime(2002, 5, 1, tzinfo=UTC)  # the first full month of OANDA dailies
+    inputs = {}
+    for end in ("ny", "utc"):
+        closes = {}
+        for pair, _ in em.PAIRS.values():
+            bars, _ = fx.trading_days(fx.load(data_dir, pair, end), end)
+            bars = bars.filter((pl.col("open_time") >= since) & (pl.col("open_time") < holdout))
+            closes[pair] = em.month_end_closes(bars, end)
+        market = em.Market(closes, rates, rates.known_rate, markup)
+        inputs[end] = fv.Inputs(market, real, revised)
+    result = fv.study(inputs["ny"], inputs["utc"])
+    gone = Counter(c for side in real.values() for c in side.missing)
+    if gone:
+        result.notes.append(
+            "CPI missing (decision months): "
+            + ", ".join(f"{c} {k}" for c, k in sorted(gone.items()))
+        )
+    gone_rev = Counter(c for side in revised.values() for c in side.missing)
+    if gone_rev:
+        result.notes.append(
+            f"revised CPI ({revised_edition}) missing: "
+            + ", ".join(f"{c} {k}" for c, k in sorted(gone_rev.items()))
+        )
+    result.overlap["carry factor"] = fv.correlation(result.ny, fv.by_held(result.ny.carry))
+    result.overlap["trend factor"] = fv.correlation(result.ny, fv.by_held(result.ny.trend))
+    em_frame = oecd.load(data_dir)
+    em_real, em_revised, _ = em.prepare_signals(em_frame, max(em_frame["edition"].to_list()))
+    em_run = em.run(em.Inputs(inputs["ny"].market, em_real, em_revised), "ny", factors=False)
+    result.overlap["economic momentum"] = fv.correlation(
+        result.ny, {fv.held(m): m.gross for m in em_run.months}
+    )
+    for name, series in _fx_overlap_series(data_dir).items():
+        result.overlap[name] = fv.correlation(result.ny, series)
+    report = fv.format_result(result)
+    return report, fv.save(result, slug, report, data_dir, _commit())
 
 
 @app.command("event-study")
@@ -2350,13 +2418,27 @@ def ingest_oecd_revisions(
     revised: Annotated[
         str, typer.Option(help="A later edition, for the revised-data comparison.")
     ] = "202611",
+    cpi_6y: Annotated[
+        bool,
+        typer.Option(
+            "--cpi-6y",
+            help="CPI only, six years of history per edition (from 200704), into its own "
+            "file: for the FX value study.",
+        ),
+    ] = False,
 ) -> None:
     """Download the OECD's macro data as first published (CPI, industrial production,
     unemployment) for the 8 forex economies: one edition a month, each with its three years
-    of history, nothing dated after 2022. For the economic-momentum study. About 10 minutes."""
+    of history, nothing dated after 2022. For the economic-momentum study. About 10 minutes.
+    With --cpi-6y, CPI alone with six years per edition, and the revised edition with its
+    history back to 2001, for the FX value study."""
     from kestrel.data import oecd_revisions as oecd
 
-    wanted = [*oecd.editions(first, last), revised]
+    if cpi_6y and first == "200512":
+        first = "200704"  # the FX value study's first edition (decision 2007-05)
+    wanted = [*oecd.editions(first, last)] + ([] if cpi_6y else [revised])
+    measures = ("CP",) if cpi_6y else oecd.MEASURES
+    years = 6 if cpi_6y else oecd.YEARS_BEFORE
 
     def progress(edition: str, done: int) -> None:
         if done % 24 == 0 or done == len(wanted):
@@ -2364,11 +2446,16 @@ def ingest_oecd_revisions(
 
     try:
         with httpx.Client(timeout=180) as http:
-            frame, empty = oecd.fetch(http, wanted, progress=progress)
+            frame, empty = oecd.fetch(http, wanted, progress=progress, measures=measures,
+                                      years_before=years)  # fmt: skip
+            if cpi_6y:  # the revised edition needs the whole history the study reads
+                later, none = oecd.fetch(http, [revised], measures=measures,
+                                         years_before=int(revised[:4]) - 2001)  # fmt: skip
+                frame, empty = pl.concat([frame, later]), empty + none
     except (httpx.HTTPError, oecd.RevisionsError) as e:
         typer.echo(f"oecd: {e}", err=True)
         raise typer.Exit(code=1) from None
-    saved = oecd.save(frame, data_dir)
+    saved = oecd.save(frame, data_dir, oecd.CPI_6Y if cpi_6y else "oecd-revisions")
     typer.echo(f"{frame.height} observations in {frame['edition'].n_unique()} editions: {saved}")
     if empty:
         typer.echo("Editions with no rows (not filled): " + ", ".join(empty))
