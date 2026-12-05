@@ -633,7 +633,9 @@ def _commit() -> str | None:
 
 @app.command("fx-study")
 def fx_study(
-    study: Annotated[str, typer.Argument(help="fomc-dollar, economic-momentum or fx-value.")],
+    study: Annotated[
+        str, typer.Argument(help="fomc-dollar, economic-momentum, fx-value or month-end-fix.")
+    ],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
     config: Annotated[
@@ -651,6 +653,7 @@ def fx_study(
         "fomc-dollar": ("does-the-dollar-fall-against-other-currencies-on", "study:fomc-dollar"),
         "economic-momentum": ("does-economic-momentum-pick-currencies", "study:economic-momentum"),
         "fx-value": ("does-real-exchange-rate-value-pick-currencies", "study:fx-value"),
+        "month-end-fix": ("do-month-end-hedge-flows-move-currencies-into", "study:month-end-fix"),
     }
     if study not in notes:
         typer.echo(f"no forex study {study!r}; one of {', '.join(notes)}", err=True)
@@ -667,8 +670,9 @@ def fx_study(
         holdout = cfg.fx.holdout_start
         markup = float(cfg.fx.financing_markup_pct) / 100
         rates = Rates.load(data_dir)
-        if study in ("economic-momentum", "fx-value"):
-            run_study = _economic_momentum if study == "economic-momentum" else _fx_value
+        if study in ("economic-momentum", "fx-value", "month-end-fix"):
+            run_study = {"economic-momentum": _economic_momentum, "fx-value": _fx_value,
+                         "month-end-fix": _month_end_fix}[study]  # fmt: skip
             report, saved = run_study(data_dir, slug, rates, markup, holdout)
             store.mark_backtested(s.slug, note.version)
             typer.echo(report)
@@ -744,6 +748,28 @@ def _fx_overlap_series(data_dir: Path) -> dict[str, dict[date, float]]:
             eq["close_time"].to_list(), eq["equity"].to_list()
         )
     return out
+
+
+def _month_end_fix(
+    data_dir: Path, slug: str, rates: Any, markup: float, holdout: datetime
+) -> tuple[str, Path]:
+    """The month-end fix study (hourly bars, index closes), with the overlap correlations.
+    Pays no financing, so ``rates`` and ``markup`` go unused."""
+    from kestrel.data import fx_hourly, indices
+    from kestrel.studies import month_end_fix as mef
+    from kestrel.studies.economic_momentum import PAIRS
+
+    hours = {}
+    for pair, _ in PAIRS.values():
+        frame = fx_hourly.load(data_dir, pair).filter(pl.col("open_time") < holdout)
+        hours[pair] = mef.bars_by_hour(frame)
+    closes = {c: indices.load(data_dir, c) for c in indices.INDICES}
+    result = mef.study(mef.Data(hours, mef.IndexCloses(closes)))
+    pnl = result.monthly_pnl()
+    for name, series in _fx_overlap_series(data_dir).items():
+        result.overlap[name] = mef.correlation(pnl, series)
+    report = mef.format_result(result)
+    return report, mef.save(result, slug, report, data_dir, _commit())
 
 
 def _fx_value(
@@ -2960,6 +2986,47 @@ def ingest_external(data_dir: DataDir = Path("data")) -> None:
     except (httpx.HTTPError, external.ExternalError) as e:
         typer.echo(f"external: {e}", err=True)
         raise typer.Exit(code=1) from None
+
+
+@app.command("ingest-fix-inputs")
+def ingest_fix_inputs(data_dir: DataDir = Path("data")) -> None:
+    """For the month-end fix study: hourly OANDA bid/ask for the 7 USD pairs (2007-03 to
+    2022-12) and daily closes of the 8 national stock indices (Yahoo Finance, 2006-12 to
+    2022-12). Nothing from the forex holdout. Read-only; the token comes from
+    KESTREL_OANDA_TOKEN. A series with integrity errors is not saved. About 5 minutes."""
+    from kestrel.data import fx_hourly, indices
+    from kestrel.studies.economic_momentum import PAIRS
+
+    try:
+        auth = fx.token()
+    except fx.FxError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    failed = False
+    with httpx.Client(timeout=60) as http:
+        for pair, _ in PAIRS.values():
+            try:
+                frame = fx_hourly.fetch_hourly(pair, http, auth)
+                saved = fx_hourly.save(frame, data_dir, pair)
+            except (httpx.HTTPError, fx.FxError) as e:
+                typer.echo(f"{pair}: {e}", err=True)
+                failed = True
+                continue
+            span = f"{str(frame['open_time'].min())[:10]} to {str(frame['open_time'].max())[:10]}"
+            typer.echo(f"{pair}: {frame.height} hours, {span}: {saved}")
+        for currency, (symbol, name) in indices.INDICES.items():
+            try:
+                closes, empty = indices.fetch(currency, http)
+                saved = indices.save(closes, data_dir, currency)
+            except (httpx.HTTPError, indices.IndicesError) as e:
+                typer.echo(f"{name}: {e}", err=True)
+                failed = True
+                continue
+            span = f"{closes['date'].min()!s} to {closes['date'].max()!s}"
+            gaps = f"; {empty} days without a close, left out" if empty else ""
+            typer.echo(f"{name} ({symbol}): {closes.height} closes, {span}{gaps}")
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @app.command("ingest-fx")
