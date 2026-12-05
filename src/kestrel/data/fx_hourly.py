@@ -61,10 +61,14 @@ def fetch_hourly(
         if not isinstance(candles, list):
             raise fx.FxError(f"OANDA {pair}: unexpected reply {str(body)[:120]}")
         frames.append(fx.parse(candles))
-        if len(candles) < fx.PAGE:
+        # A page after the first leaves out its first candle, so a full page is PAGE - 1
+        # long: stop on an empty page or one that doesn't move forward, never on a count.
+        if not candles:
             break
-        since = datetime.fromisoformat(str(candles[-1]["time"])[:19]).replace(tzinfo=UTC)
-        first = False
+        nxt = datetime.fromisoformat(str(candles[-1]["time"])[:19]).replace(tzinfo=UTC)
+        if nxt <= since:
+            break
+        since, first = nxt, False
     frame = pl.concat(frames) if frames else pl.DataFrame(schema=fx.FX_SCHEMA)
     return frame.filter(pl.col("open_time") < stop)
 

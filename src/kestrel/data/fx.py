@@ -150,10 +150,14 @@ def fetch_daily(
         if not isinstance(candles, list):
             raise FxError(f"OANDA {pair}: unexpected reply {str(body)[:120]}")
         frames.append(parse(candles))
-        if len(candles) < PAGE:
+        # A page after the first leaves out its first candle, so a full page is PAGE - 1
+        # long: stop on an empty page or one that doesn't move forward, never on a count.
+        if not candles:
             break
-        since = datetime.fromisoformat(str(candles[-1]["time"])[:19]).replace(tzinfo=UTC)
-        first = False
+        nxt = datetime.fromisoformat(str(candles[-1]["time"])[:19]).replace(tzinfo=UTC)
+        if nxt <= since:
+            break
+        since, first = nxt, False
     return pl.concat(frames) if frames else pl.DataFrame(schema=FX_SCHEMA)
 
 

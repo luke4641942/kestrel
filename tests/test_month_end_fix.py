@@ -203,3 +203,23 @@ def test_the_study_needs_its_frozen_note(tmp_path: Path) -> None:
     )  # fmt: skip
     assert got.exit_code == 1
     assert "do-month-end-hedge-flows-move-currencies-into" in got.output
+
+
+def test_paging_reads_past_pages_one_short() -> None:
+    """OANDA leaves out a later page's first candle, so a full page is 4,999 long: the fetch
+    must keep going (the first ingest stopped at 9,999 hours)."""
+    start = datetime(2007, 3, 1, tzinfo=UTC)
+    hours = [start + timedelta(hours=k) for k in range(12_000)]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        since = datetime.fromisoformat(request.url.params["from"].replace("Z", "+00:00"))
+        count = int(request.url.params["count"])
+        page = [t for t in hours if t >= since][:count]
+        if request.url.params["includeFirst"] == "false":
+            page = page[1:]
+        return httpx.Response(200, json={"candles": [candle(t) for t in page]})
+
+    http = httpx.Client(transport=httpx.MockTransport(handler))
+    frame = fx_hourly.fetch_hourly("EURUSD", http, "token", start=start)
+    assert frame.height == 12_000
+    assert fx_hourly.problems(frame) == []

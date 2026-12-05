@@ -112,7 +112,9 @@ def test_fetching_pages_and_sends_the_token_only_in_the_header() -> None:
     finally:
         fx.PAGE = pages  # type: ignore[misc]
     assert f["open_time"].to_list() == days  # 3 + 3 + 1, no repeats at page edges
-    assert [p["includeFirst"] for p in seen] == ["true", "false", "false"]
+    # 3 + 3 + 1, then an empty page ends it (a short page doesn't: OANDA's later pages
+    # leave out their first candle, so a full one is a candle short)
+    assert [p["includeFirst"] for p in seen] == ["true", "false", "false", "false"]
     assert seen[0]["price"] == "MBA"
     assert seen[0]["dailyAlignment"] == "17"
 
