@@ -1604,6 +1604,38 @@ from 2026-11-16) is the test that's left.
     forex trend, -0.12 with forex carry, +0.01 with trend-vol-target on BTC (35 months). The
     note's rule says reject; Luke kept it on watch, not rejected (2026-12-05), pending more data.
 
+69. **On six more currencies the month-end fix flow isn't there: the revival FAILS, and the
+    7-currency result now reads as luck or a G10-only effect (2026-12-05, note
+    the-month-end-hedge-flow-on-13-currencies, `kestrel fx-study month-end-fix-wider`, run
+    20261205-113955-2680bf; a revival for *too weak to tell*, one change: more currencies; 1
+    trial, forex pool 4, luck bar Sharpe 0.43; 966 across pools).** The unchanged rule on
+    NOK, SEK, SGD, ZAR, MXN and TRY, chosen by data coverage before any of their prices were
+    read, added to findings 68's seven; 2007-04 to 2022-12:
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | A1. The 6 alone: slope negative, t at most -2 | -0.0006, t -0.23 (1,114 currency-months) | **Fail** |
+    | A2. The 6 alone: net per trade above zero | -6.7 bps (637 trades) | **Fail** |
+    | B1a. 13-currency account, Sharpe above zero | -0.27 | **Fail** |
+    | B1b. Above its control | -0.27 vs -0.42 | Pass |
+    | B2. Deflated Sharpe at least 95% | 0% | **Fail** |
+    | B3. Half the 2-year windows | 3 of 7 | **Fail** |
+    | B4. Break-even spread at least 2x | no profit | **Fail** |
+    | B5. Trades, drawdown | 1,285, -6.5% | Pass |
+    | B6. Positive on 9 of 13 currencies | 6 of 13 (all 6 new ones lost) | **Fail** |
+
+    By the note's rule this FAILS on both parts. Part A is the clean test (data no rule had
+    read), and it found no slope at all (findings 67's was -0.012 on the seven), so the
+    flow didn't merely lose to wider spreads: it wasn't there before them. A$500 became
+    479.01 (13 currencies at 3/13 a trade); the 6 alone lost (453.44, Sharpe -1.06); TRY
+    lost most (-19.47 AUD, -17.11 without 2018 and 2021). Code check: the 7 alone at 3/7
+    reproduce findings 68 exactly (553.46, Sharpe 0.53). Disclosed: SEK's daily index starts
+    2008-11-20, not the note's 2008-10-31, so SEK traded from 2008-12 (20 months out). What
+    it says: either the effect is specific to the G10 currencies that global equity funds
+    hedge most, or the seven-currency result (deflated 71%) was luck; this data can't tell
+    which, and the rules allow this mode's revival once, so it is spent. The note's rule says
+    reject this note and the strategy note; that waits for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1737,6 +1769,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; rejected (Luke) |
 | Study: month-end hedge flow into the London 4pm fix (Melvin-Prins) | 7 USD pairs, 189 month-ends 2007-04 to 2022-12, hourly | Fix-hour slope after 2015 -0.0121 (t -2.06); net +3.7 bps a trade [+0.2, +7.0] over 648 trades; passes all 6 tests, thinly | PROCEED (findings 67); awaiting Luke |
 | Month-end fix flow as an A$500 account (3/7 of equity a trade, one hour) | 7 USD pairs, 2007-04 to 2022-12 | Sharpe 0.53 vs 0.03 for the month-end dollar short; +10.7%, drawdown -5.6%; 7 of 7 two-year windows; deflated 71% | FAIL (findings 68), luck only; watch (Luke) |
+| Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
