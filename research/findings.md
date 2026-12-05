@@ -1602,7 +1602,8 @@ from 2026-11-16) is the test that's left.
     aside. Disclosed: the report's "1296 trades" counts fills (in and out); the note's tests
     use the 648 round trips. Independent of everything held: monthly correlation +0.04 with
     forex trend, -0.12 with forex carry, +0.01 with trend-vol-target on BTC (35 months). The
-    note's rule says reject; Luke kept it on watch, not rejected (2026-12-05), pending more data.
+    note's rule says reject; Luke kept it on watch (2026-12-05), pending more data, then
+    rejected it and dropped the strategy when its revival failed (findings 69).
 
 69. **On six more currencies the month-end fix flow isn't there: the revival FAILS, and the
     7-currency result now reads as luck or a G10-only effect (2026-12-05, note
@@ -1634,7 +1635,8 @@ from 2026-11-16) is the test that's left.
     it says: either the effect is specific to the G10 currencies that global equity funds
     hedge most, or the seven-currency result (deflated 71%) was luck; this data can't tell
     which, and the rules allow this mode's revival once, so it is spent. The note's rule says
-    reject this note and the strategy note; that waits for Luke.
+    reject this note and the strategy note: both rejected and the strategy dropped (Luke,
+    2026-12-05).
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1768,8 +1770,8 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 | Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; rejected (Luke) |
 | Study: month-end hedge flow into the London 4pm fix (Melvin-Prins) | 7 USD pairs, 189 month-ends 2007-04 to 2022-12, hourly | Fix-hour slope after 2015 -0.0121 (t -2.06); net +3.7 bps a trade [+0.2, +7.0] over 648 trades; passes all 6 tests, thinly | PROCEED (findings 67); awaiting Luke |
-| Month-end fix flow as an A$500 account (3/7 of equity a trade, one hour) | 7 USD pairs, 2007-04 to 2022-12 | Sharpe 0.53 vs 0.03 for the month-end dollar short; +10.7%, drawdown -5.6%; 7 of 7 two-year windows; deflated 71% | FAIL (findings 68), luck only; watch (Luke) |
-| Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); awaiting Luke |
+| Month-end fix flow as an A$500 account (3/7 of equity a trade, one hour) | 7 USD pairs, 2007-04 to 2022-12 | Sharpe 0.53 vs 0.03 for the month-end dollar short; +10.7%, drawdown -5.6%; 7 of 7 two-year windows; deflated 71% | FAIL (findings 68), luck only; watch, then rejected and dropped after findings 69 (Luke) |
+| Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); rejected, dropped (Luke) |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
