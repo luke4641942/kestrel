@@ -1530,10 +1530,9 @@ from 2026-11-16) is the test that's left.
     (+0.33%, t 1.56); without CHF over the EUR/CHF floor +0.30%. Long JPY and GBP most, short
     AUD, NZD and USD most; turnover 8.1x a year. Overlap with the crypto trend bet:
     correlation +0.30 with trend-vol-target on BTC, but over only 35 shared months (2020-22).
-    As money (information, the study's own net months compounded, no new run): 330 USDT
-    became 403 over 15.6 years (+1.3% a year compounded), drawdown -26.7%, 92 of 187 months up;
-    by year 2008 +19.9%, 2009 +11.7%, 2010 -8.4%, 2014 -12.1%, and between -1.5% and +6.8%
-    from 2015. Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Note rejected (Luke,
+    As money (the study's net months compounded, no new run): 330 USDT became 403 over
+    15.6 years (+1.3% a year), 92 of 187 months up; 2008 +19.9%, 2014 -12.1%, from 2015
+    between -1.5% and +6.8% a year. Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Note rejected (Luke,
     2026-12-05).
 
 67. **Month-end hedge flows do move currencies into the 4pm fix, by a hair: PROCEED
