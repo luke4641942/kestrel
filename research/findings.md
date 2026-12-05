@@ -1530,8 +1530,49 @@ from 2026-11-16) is the test that's left.
     (+0.33%, t 1.56); without CHF over the EUR/CHF floor +0.30%. Long JPY and GBP most, short
     AUD, NZD and USD most; turnover 8.1x a year. Overlap with the crypto trend bet:
     correlation +0.30 with trend-vol-target on BTC, but over only 35 shared months (2020-22).
-    Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Nothing is decided by
+    As money (information, the study's own net months compounded, no new run): 330 USDT
+    became 403 over 15.6 years (+1.3% a year compounded), drawdown -26.7%, 92 of 187 months up;
+    by year 2008 +19.9%, 2009 +11.7%, 2010 -8.4%, 2014 -12.1%, and between -1.5% and +6.8%
+    from 2015. Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Nothing is decided by
     the record until Luke reads it; the note's rule says reject.
+
+67. **Month-end hedge flows do move currencies into the 4pm fix, by a hair: PROCEED
+    (2026-12-05, note do-month-end-hedge-flows-move-currencies-into, `kestrel fx-study
+    month-end-fix`; a study, not a trial).** The first forex idea to pass a study. Picked for
+    independence (Luke, 2026-12-05), from Melvin and Prins (2015): on each month's last
+    weekday, a currency whose stock market beat the US's over the month falls in the hour
+    before the London 4pm fix, as equity funds reset their hedges. Data: OANDA hourly bid/ask
+    for the 7 USD pairs and 8 local-currency stock indices (Yahoo), 189 month-ends 2007-04 to
+    2022-12, every currency-month present; a trade wherever the equity gap passed 2% (one
+    hour, no financing, the full bid/ask paid):
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Slope after the 2015 reform, t at most -2 (clustered by month) | -0.0121, t -2.06 (665 currency-months) | Pass |
+    | 2. Net per trade, 95% interval by month above zero | +3.7 bps, [+0.2, +7.0] (648 trades) | Pass |
+    | 3. Both halves | +5.2 bps (2007-14), +2.2 bps (2015-22) | Pass |
+    | 4. Without its best year (2022) | +2.6 bps | Pass |
+    | 5. Each currency left out | 7 of 7 (+3.3 to +4.5 bps) | Pass |
+    | 6. At least 60 trades | 648 | Pass |
+
+    By the note's rule this is PROCEED: a strategy note may follow, with counted trials in the
+    forex pool. Read it as thin: test 1 cleared by 0.06 of t and test 2's interval by 0.2 bps;
+    the effect is about 12 bps of the currency per 10% of equity gap, close to the paper's 14.
+    Deciding nothing: before the reform the slope was steeper (-0.0169, t -2.97), over the whole
+    span -0.0146 (t -3.61); gross +5.9 bps a trade, of which the spread took 2.3; the next hour
+    gave back 4.5 bps (a reversal, as the paper found: the price impact is temporary, which is
+    what a liquidity provider is paid for); the second-last weekday's fix earned +1.5 bps (less;
+    no sign of being front-run a day early); by year mostly positive, but 2021 -24.3 bps a
+    trade (38 trades) and 2022 +14.9 (54), 2007 and 2012 flat. Checked after the result
+    (information only): the dollar fell 2.4 bps on average over the month-end fix hour, and
+    the trades that sold the dollar earned +4.7 bps (396, interval above zero) against +2.1
+    for those that bought it (252, interval [-3.9, +9.2] bps): part of the edge is that
+    unconditional month-end dollar weakness, which a strategy note should separate out. As
+    money it is tiny, as the note said beforehand: one unit a trade summed to +0.24 a unit over
+    15.8 years, about 1.5% of one unit a year (roughly A$7 a year on this account at 1x).
+    Independent, as hoped: monthly P&L correlates +0.04 with forex trend, -0.12 with forex
+    carry, +0.01 with trend-vol-target on BTC (35 months). The hourly data from 2023 is
+    unread: a strategy's holdout is still clean.
 
 ## The holdout year (2025-11 to 2026-10)
 
@@ -1664,6 +1705,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
 | Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; awaiting Luke |
+| Study: month-end hedge flow into the London 4pm fix (Melvin-Prins) | 7 USD pairs, 189 month-ends 2007-04 to 2022-12, hourly | Fix-hour slope after 2015 -0.0121 (t -2.06); net +3.7 bps a trade [+0.2, +7.0] over 648 trades; passes all 6 tests, thinly | PROCEED (findings 67); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
