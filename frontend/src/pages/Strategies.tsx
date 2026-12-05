@@ -397,6 +397,11 @@ function NoteEditor({
         <label htmlFor="note-impl">Implementation it will be tested with</label>
         <select id="note-impl" value={impl} onChange={(e) => setImpl(e.target.value)}>
           <option value="">Choose…</option>
+          {/* Studies and forex keys are set on the note from the CLI (kestrel.research): show
+              the note's own key so it can still be frozen here. */}
+          {note.implementation && !strategies.some((s) => s.key === note.implementation) && (
+            <option value={note.implementation}>{note.implementation} (set from the CLI)</option>
+          )}
           {strategies.map((s) => (
             <option key={s.key} value={s.key}>
               {s.key} ({KIND_LABEL[s.kind]})

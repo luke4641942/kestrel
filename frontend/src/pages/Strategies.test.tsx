@@ -85,3 +85,25 @@ describe("WorkedExamples", () => {
     expect(await screen.findByText(/exploration-half coins only/)).toBeInTheDocument();
   });
 });
+
+describe("Note editor", () => {
+  it("offers a study key set from the CLI, so the note can be frozen here", async () => {
+    window.location.hash = "/strategies/s";
+    Element.prototype.scrollIntoView = vi.fn(); // the assistant panel scrolls; jsdom can't
+    const draft = { ...idea("s", "idea"), frozen: false, implementation: "study:month-end-fix-account" };
+    api.researchList = vi.fn().mockResolvedValue([draft]);
+    api.strategies = vi.fn().mockResolvedValue([]);
+    api.research = vi.fn().mockResolvedValue({
+      ...draft,
+      sections: { hypothesis: "Hypothesis" },
+      notes: [{ version: 1, created_at: "2026-12-05T00:00:00Z", sections: { hypothesis: "h" },
+        implementation: "study:month-end-fix-account", frozen_at: null, change_reason: null }],
+      history: [], trial_log: [], chat: [], assistant_available: false, assistant_hint: null,
+    });
+    render(<Strategies jobs={[]} onJobStarted={() => {}} />);
+    const select = (await screen.findByLabelText("Implementation it will be tested with")) as HTMLSelectElement;
+    expect(select.value).toBe("study:month-end-fix-account");
+    expect(screen.getByRole("option", { name: "study:month-end-fix-account (set from the CLI)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Freeze/ })).toBeEnabled();
+  });
+});
