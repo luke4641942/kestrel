@@ -357,6 +357,10 @@ STUDIES = {
     "study:cash-and-carry-okx": "kestrel short-study cash-and-carry-okx",
     # The perp-listing short on the holdout year's listings (Luke, 2026-12-05; a revival).
     "study:short-perp-listing-2": "kestrel short-study perp-listing-2",
+    # Forex ideas picked for independence from the crypto trend bet (Luke, 2026-12-05):
+    # drafted before their code exists.
+    "study:month-end-fix": "kestrel fx-study month-end-fix",
+    "study:fx-value": "kestrel fx-study fx-value",
     # VWAP's direction in volatile spells (Luke, 2026-12-03): drafted before its code exists.
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
