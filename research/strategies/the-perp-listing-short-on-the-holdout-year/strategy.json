@@ -1,0 +1,28 @@
+{
+  "slug": "the-perp-listing-short-on-the-holdout-year",
+  "name": "The perp-listing short on the holdout year",
+  "created_at": "2026-12-04T23:55:05.992348+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-04T23:55:05.992348+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-04T23:56:18.396672+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-05T00:06:14.660365+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-05T00:21:36.597302+00:00",
+      "reason": "INSUFFICIENT (findings 65): 0 new events in the holdout year; all 36 new perps launched on or before their spot listing, so the event no longer happens. The pooled run reproduced the original (+2.3% a trade, P 80%, drawdown -56%). The family's revival of this mode is spent. Rejected by Luke, 2026-12-05."
+    }
+  ]
+}
