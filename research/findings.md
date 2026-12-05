@@ -1492,6 +1492,47 @@ from 2026-11-16) is the test that's left.
     rule ("don't hold a coin through its first month of perps") applies only to older
     listings. The family's one revival of this mode is spent.
 
+66. **Currency value earned about what the literature says, but not enough to tell from
+    luck: KILL (2026-12-05, note does-real-exchange-rate-value-pick-currencies, `kestrel
+    fx-study fx-value`; a study, not a trial).** Picked for independence from the crypto
+    trend bet (Luke, 2026-12-05); the forex deep research's fourth candidate, expected to
+    die. Each month-end, the 8 currencies ranked on the 5-year change in their real exchange
+    rate against USD (spot from our OANDA closes, CPI as first published: 188 OECD editions
+    refetched with six years of history each); long the 2 cheapest, short the 2 dearest at
+    0.5 each, held a month through the USD pairs, the economic-momentum study's costs and
+    factors; 187 months, 2007-05 to 2022-12:
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Gross mean, Newey-West t at least 2 | +0.31% a month, t +1.46 | **Fail** |
+    | 2. Net of spreads and the 1% markup | +0.15% a month | Pass |
+    | 3. Alpha over carry and trend, t at least 2 | +0.34% a month, t +1.72 | **Fail** |
+    | 4. Positive in both halves and from 2010 | +0.27%, +0.36%; from 2010 +0.17% | Pass |
+    | 5. Positive without its best year (2008) | +0.21% | Pass |
+    | 6. Tests 1 and 2 on 00:00 UTC days | gross +0.16% (t +0.83), net -0.00% | **Fail** |
+    | 7. Positive with each currency left out | 8 of 8 (+0.19% to +0.38%) | Pass |
+
+    By the note's rule this is KILL, and the closest any forex idea has come: the sign held
+    everywhere it was asked to (both halves, after 2010, without 2008, without any one
+    currency), but the size wasn't enough to tell from luck. Gross Sharpe 0.38 (+3.8% a year)
+    sits inside the published 0.3-0.5 for simple value; the markup on 1.67x average pair
+    gross took half, leaving +1.8% a year (Sharpe 0.18) with a -27% drawdown (AUD account
+    -24%). The note said beforehand that a true Sharpe of 0.4 would reach t of about 1.6 in
+    this sample; it reached 1.46. Its failure mode is *too weak to tell*. Disclosed, a
+    deviation from the note: test 6's 00:00 UTC run covers only 2010-01 to 2022-11 (155
+    months), not the same months, because our UTC daily candles start in 2005-01 and the
+    signal needs closes 60 months earlier; the verdict doesn't rest on it (tests 1 and 3 fail
+    on New York days). Deciding nothing: it was an insurance trade, as the risk reading says
+    it shouldn't be: +22.9% in 2008-08 to 2008-12 while the carry factor lost 24.9%
+    (correlation with carry -0.38, with trend -0.28, with economic momentum -0.06, with the
+    forex carry run -0.49); by year 2008 +21.9% and 2009 +13.6%, then 2010 -6.2% and 2014
+    -10.7%, and positive every year from 2015 (+0.6% to +9.3%). Revised CPI changes nothing
+    (+0.33%, t 1.56); without CHF over the EUR/CHF floor +0.30%. Long JPY and GBP most, short
+    AUD, NZD and USD most; turnover 8.1x a year. Overlap with the crypto trend bet:
+    correlation +0.30 with trend-vol-target on BTC, but over only 35 shared months (2020-22).
+    Japan's CPI missing for the last 4 decisions, New Zealand's for 4. Nothing is decided by
+    the record until Luke reads it; the note's rule says reject.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1622,6 +1663,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: high variance premium (DVOL less realised) | BTC, ETH 1d 2021-25 | Spread +0.73%, P 81%; +1.45% after falls, -0.20% after rises (control fails) | KILL; rejected (Luke) |
 | Study: dollar net liquidity growing | BTC, ETH 1d 2018-25 | Spread -0.71%, P 17%; negative after rises and falls | KILL; rejected (Luke) |
 | Study: economic momentum in forex (OECD data as first published) | 8 currencies monthly, 2006-01 to 2022-12 | Long 2 / short 2: gross -0.00% a month (t -0.01), net -0.20%; alpha over carry and trend t -0.15; fails all 6 tests | KILL (findings 42); rejected (Luke) |
+| Study: currency value (5-year real exchange rate, CPI as first published) | 8 currencies monthly, 2007-05 to 2022-12 | Long 2 cheapest / short 2 dearest: gross +0.31% a month (t 1.46), net +0.15%; alpha t 1.72; fails tests 1, 3 and 6 (UTC, from 2010 only) | KILL (findings 66); too weak to tell; awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
