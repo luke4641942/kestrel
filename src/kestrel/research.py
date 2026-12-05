@@ -364,6 +364,9 @@ STUDIES = {
     # The month-end fix flow as an A$500 account, a counted forex trial (Luke, 2026-12-05):
     # drafted before its code exists, so the note can freeze.
     "study:month-end-fix-account": "kestrel fx-study month-end-fix-account",
+    # Its revival on more currencies (Luke, 2026-12-05; "too weak to tell", more data):
+    # drafted before its code exists, so the note can freeze.
+    "study:month-end-fix-wider": "kestrel fx-study month-end-fix-wider",
     # VWAP's direction in volatile spells (Luke, 2026-12-03): drafted before its code exists.
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
