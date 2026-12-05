@@ -43,6 +43,13 @@ from kestrel.atomic import write_atomically
 from kestrel.studies.economic_momentum import PAIRS
 
 CURRENCIES = ("EUR", "JPY", "GBP", "CHF", "CAD", "AUD", "NZD")
+WIDER = ("NOK", "SEK", "SGD", "ZAR", "MXN", "TRY")
+"""The revival's 6 more currencies (note the-month-end-hedge-flow-on-13-currencies)."""
+ALL_PAIRS: dict[str, tuple[str, int]] = {
+    **PAIRS,
+    **{c: (f"USD{c}", -1) for c in WIDER},
+}
+"""Each currency's USD pair and whether it quotes USD per unit (+1) or units per USD (-1)."""
 LONDON = ZoneInfo("Europe/London")
 FIRST_MONTH = date(2007, 4, 1)
 LAST_MONTH = date(2022, 12, 1)
@@ -189,8 +196,8 @@ class Data:
     index: IndexCloses
 
 
-def observe(data: Data, through_shift: int = 1, day_of: Callable[[date], date] = last_weekday
-            ) -> tuple[list[Obs], Counter[str]]:  # fmt: skip
+def observe(data: Data, through_shift: int = 1, day_of: Callable[[date], date] = last_weekday,
+            currencies: Sequence[str] = CURRENCIES) -> tuple[list[Obs], Counter[str]]:  # fmt: skip
     """Every currency-month with a fix bar and both index closes; what was left out, why."""
     out: list[Obs] = []
     left: Counter[str] = Counter()
@@ -201,8 +208,8 @@ def observe(data: Data, through_shift: int = 1, day_of: Callable[[date], date] =
         for _ in range(through_shift):
             through = previous_weekday(through)
         hour = fix_hour(day)
-        for c in CURRENCIES:
-            pair, sign = PAIRS[c]
+        for c in currencies:
+            pair, sign = ALL_PAIRS[c]
             bar = data.hours.get(pair, {}).get(hour)
             if bar is None:
                 left[f"{c}: no fix-hour bar"] += 1

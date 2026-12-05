@@ -85,3 +85,59 @@ def test_the_account_run_needs_its_frozen_note(tmp_path: Path) -> None:
     )  # fmt: skip
     assert got.exit_code == 1
     assert "trading-the-month-end-hedge-flow-into-the-4pm" in got.output
+
+
+# ---------- the revival on 13 currencies ----------
+
+
+def wider_data(effect: float) -> mef.Data:
+    """The synthetic 7, with each new currency a copy of one of them (same bars, same index)."""
+    from kestrel.data import indices
+
+    data = synthetic(effect)
+    twins = dict(zip(mef.WIDER, ("JPY", "CHF", "CAD", "JPY", "CHF", "CAD"), strict=True))
+    for new, old in twins.items():
+        data.hours[mef.ALL_PAIRS[new][0]] = data.hours[mef.ALL_PAIRS[old][0]]
+        data.index.closes[new] = data.index.closes[old]
+        data.index.days[new] = data.index.days[old]
+    assert set(indices.WIDER) == set(mef.WIDER)
+    return data
+
+
+def test_the_six_new_pairs_quote_units_per_dollar() -> None:
+    assert [mef.ALL_PAIRS[c] for c in mef.WIDER] == [
+        ("USDNOK", -1), ("USDSEK", -1), ("USDSGD", -1), ("USDZAR", -1), ("USDMXN", -1),
+        ("USDTRY", -1),
+    ]  # fmt: skip
+
+
+def test_the_wider_account_splits_the_cap_across_thirteen() -> None:
+    every = (*mef.CURRENCIES, *mef.WIDER)
+    acct = mea.simulate(wider_data(0.05), currencies=every, size=mea.WIDER_SIZE)
+    assert set(acct.by_currency()) == set(every)
+    assert {t.currency for t in acct.trades} >= set(mef.WIDER)
+    assert acct.result.equity["gross"].max() <= 3.0 + 1e-9
+    assert acct.trades[0].notional == pytest.approx(mea.CASH * 3 / 13)
+    ctrl = mea.simulate(wider_data(0.05), control=True, currencies=every, size=mea.WIDER_SIZE)
+    m, cm = compute_fx_metrics(acct.result), compute_fx_metrics(ctrl.result)
+    checks = mea.scorecard(m, cm, 0.99, acct.by_currency(), len(acct.trades), mea.WIDER_BREADTH)
+    assert checks[6].name == "6. Net P&L positive on 9 of the 13 currencies"
+    assert all(c.passed for c in checks)
+
+
+def test_the_six_alone_are_observed_apart() -> None:
+    obs, _ = mef.observe(wider_data(0.05), currencies=mef.WIDER)
+    assert {o.currency for o in obs} == set(mef.WIDER)
+    slope, t, _ = mef.clustered_slope(obs)
+    assert slope < 0
+    assert t < -2
+
+
+def test_the_revival_needs_its_frozen_note(tmp_path: Path) -> None:
+    got = CliRunner().invoke(
+        app,
+        ["fx-study", "month-end-fix-wider", "--research-dir", str(tmp_path / "r"),
+         "--data-dir", str(tmp_path)],
+    )  # fmt: skip
+    assert got.exit_code == 1
+    assert "the-month-end-hedge-flow-on-13-currencies" in got.output

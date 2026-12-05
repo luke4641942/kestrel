@@ -33,7 +33,6 @@ import polars as pl
 from kestrel.backtest.fx_engine import FxFill, FxResult
 from kestrel.backtest.fx_runs import FxMetrics
 from kestrel.studies import month_end_fix as mef
-from kestrel.studies.economic_momentum import PAIRS
 
 THRESHOLD = 0.02
 NEIGHBOURS = (0.01, 0.03)
@@ -43,6 +42,9 @@ ACCOUNT = "AUD"
 MIN_TRADES = 30
 DRAWDOWN_LIMIT = -0.5
 BREADTH = 5
+WIDER_BREADTH = 9
+"""The revival's breadth: 9 of 13 (the earlier 5 of 7, scaled)."""
+WIDER_SIZE = 3 / 13
 BREAK_EVEN = 2.0
 DSR_BAR = 0.95
 
@@ -66,9 +68,10 @@ class Account:
     result: FxResult
     trades: list[Trade]
     left_out: Counter[str] = field(default_factory=Counter)
+    currencies: tuple[str, ...] = mef.CURRENCIES
 
     def by_currency(self) -> dict[str, float]:
-        out = dict.fromkeys(mef.CURRENCIES, 0.0)
+        out = dict.fromkeys(self.currencies, 0.0)
         for t in self.trades:
             out[t.currency] += t.pnl
         return out
@@ -80,7 +83,11 @@ def simulate(
     control: bool = False,
     cash: float = CASH,
     name: str = "month-end-fix",
+    currencies: tuple[str, ...] = mef.CURRENCIES,
+    size: float = SIZE,
 ) -> Account:
+    """``size`` is each trade's share of equity: the 3x gross cap split across ``currencies``
+    (3/7 on the 7, 3/13 on the revival's 13)."""
     equity = cash
     rows: dict[str, list[object]] = {"close_time": [], "equity": [], "gross": [], "net": []}
     fills: list[FxFill] = []
@@ -96,10 +103,10 @@ def simulate(
         if aud is None:
             left["no AUDUSD bar (month not traded)"] += 1
             continue
-        notional = SIZE * equity
+        notional = size * equity
         month_pnl = gross = net = 0.0
-        for c in mef.CURRENCIES:
-            pair, sign = PAIRS[c]
+        for c in currencies:
+            pair, sign = mef.ALL_PAIRS[c]
             bar = data.hours.get(pair, {}).get(hour)
             if bar is None:
                 left[f"{c}: no fix-hour bar"] += 1
@@ -118,8 +125,8 @@ def simulate(
             spread = usd * (math.expm1(r_mid) - math.expm1(r_net)) / aud.close_mid
             month_pnl += pnl
             spread_total += spread
-            gross += SIZE
-            net += SIZE if buy else -SIZE
+            gross += size
+            net += size if buy else -size
             trades.append(Trade(hour, c, buy, notional, pnl, spread))
             units = 1.0 if buy == (sign > 0) else -1.0
             fills.append(FxFill(hour, pair, units, bar.ask_open if units > 0 else bar.bid_open,
@@ -141,7 +148,7 @@ def simulate(
     )  # fmt: skip
     result = FxResult(
         strategy=name if not control else f"{name} control (sell USD)",
-        pairs=tuple(p for p, _ in PAIRS.values()),
+        pairs=tuple(mef.ALL_PAIRS[c][0] for c in currencies),
         initial_equity=cash,
         account_currency=ACCOUNT,
         equity=frame,
@@ -149,7 +156,7 @@ def simulate(
         spread_cost=spread_total,
         wiped_out=frame["close_time"][-1] if frame.height and equity <= 0 else None,
     )
-    return Account(result, trades, left)
+    return Account(result, trades, left, tuple(currencies))
 
 
 # ---------- the scorecard ----------
@@ -163,7 +170,8 @@ class Check:
 
 
 def scorecard(m: FxMetrics, control: FxMetrics, dsr: float | None,
-              by_currency: dict[str, float], trades: int) -> list[Check]:  # fmt: skip
+              by_currency: dict[str, float], trades: int,
+              breadth: int = BREADTH) -> list[Check]:  # fmt: skip
     """Tests (1a)-(6) of the note, in order."""
     positive = [c for c, v in by_currency.items() if v > 0]
     profit = m.final_equity > CASH
@@ -195,9 +203,10 @@ def scorecard(m: FxMetrics, control: FxMetrics, dsr: float | None,
             f"{trades} trades, drawdown {m.max_drawdown:.1%}",
         ),
         Check(
-            "6. Net P&L positive on 5 of the 7 currencies",
-            len(positive) >= BREADTH,
-            f"{len(positive)} of 7: " + ", ".join(f"{c} {v:+.2f}" for c, v in by_currency.items()),
+            f"6. Net P&L positive on {breadth} of the {len(by_currency)} currencies",
+            len(positive) >= breadth,
+            f"{len(positive)} of {len(by_currency)}: "
+            + ", ".join(f"{c} {v:+.2f}" for c, v in by_currency.items()),
         ),
     ]
 

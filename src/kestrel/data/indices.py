@@ -38,6 +38,16 @@ INDICES: dict[str, tuple[str, str]] = {
     "NZD": ("^NZ50", "NZX 50"),
 }
 """Each currency's index, fixed by the note."""
+WIDER: dict[str, tuple[str, str]] = {
+    "NOK": ("OBX.OL", "OBX"),
+    "SEK": ("^OMX", "OMX Stockholm 30"),
+    "SGD": ("^STI", "Straits Times"),
+    "ZAR": ("^J200.JO", "JSE Top 40"),
+    "MXN": ("^MXX", "S&P/BMV IPC"),
+    "TRY": ("XU100.IS", "BIST 100"),
+}
+"""The revival's 6 (note the-month-end-hedge-flow-on-13-currencies), fixed by that note."""
+ALL = {**INDICES, **WIDER}
 FIRST = datetime(2006, 12, 1, tzinfo=UTC)
 HOLDOUT = datetime(2023, 1, 1, tzinfo=UTC)
 SCHEMA = {"date": pl.Date, "close": pl.Float64}
@@ -69,7 +79,7 @@ def parse(body: object) -> tuple[pl.DataFrame, int]:
 def fetch(
     currency: str, http: httpx.Client, start: datetime = FIRST, stop: datetime = HOLDOUT
 ) -> tuple[pl.DataFrame, int]:
-    symbol, _ = INDICES[currency]
+    symbol, _ = ALL[currency]
     r = http.get(
         CHART + symbol,
         params={

@@ -658,6 +658,10 @@ def fx_study(
             "trading-the-month-end-hedge-flow-into-the-4pm",
             "study:month-end-fix-account",
         ),
+        "month-end-fix-wider": (
+            "the-month-end-hedge-flow-on-13-currencies",
+            "study:month-end-fix-wider",
+        ),
     }
     if study not in notes:
         typer.echo(f"no forex study {study!r}; one of {', '.join(notes)}", err=True)
@@ -674,8 +678,10 @@ def fx_study(
         holdout = cfg.fx.holdout_start
         markup = float(cfg.fx.financing_markup_pct) / 100
         rates = Rates.load(data_dir)
-        if study == "month-end-fix-account":
-            report = _month_end_fix_account(data_dir, slug, note.version, cfg)
+        if study in ("month-end-fix-account", "month-end-fix-wider"):
+            runner = (_month_end_fix_account if study == "month-end-fix-account"
+                      else _month_end_fix_wider)  # fmt: skip
+            report = runner(data_dir, slug, note.version, cfg)
             store.mark_backtested(s.slug, note.version)
             typer.echo(report)
             return
@@ -872,6 +878,142 @@ def _month_end_fix_account(data_dir: Path, slug: str, version: int, cfg: Any) ->
     ]
     report = format_fx_report(acct.result, m, lines)
     target = data_dir / "studies" / "month-end-fix-account.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"note": slug, "run": run_id, "verdict": passed,
+                                  "report": report}, indent=2))  # fmt: skip
+    return report
+
+
+def _month_end_fix_wider(data_dir: Path, slug: str, version: int, cfg: Any) -> str:
+    """The month-end revival on 13 currencies: Part A, the 6 new currencies alone (a study);
+    Part B, the 13-currency account (a forex run, one trial) with the note's scorecard."""
+    from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
+    from kestrel.backtest.runs import RunStore
+    from kestrel.data import fx_hourly, indices
+    from kestrel.provenance import code_version
+    from kestrel.studies import economic_momentum as em
+    from kestrel.studies import month_end_account as mea
+    from kestrel.studies import month_end_fix as mef
+    from kestrel.validation.deflated import deflated_sharpe, every_pool, format_pools
+    from kestrel.validation.log import ValidationLog
+
+    holdout = cfg.fx.holdout_start
+    every = (*mef.CURRENCIES, *mef.WIDER)
+    hours = {}
+    for c in every:
+        pair = mef.ALL_PAIRS[c][0]
+        frame = fx_hourly.load(data_dir, pair).filter(pl.col("open_time") < holdout)
+        hours[pair] = mef.bars_by_hour(frame)
+    closes = {c: indices.load(data_dir, c) for c in indices.ALL}
+    data = mef.Data(hours, mef.IndexCloses(closes))
+    runs = FxRunStore(data_dir)
+
+    def bp(x: float) -> str:
+        return "n/a" if math.isnan(x) else f"{x * 1e4:+.1f} bps"
+
+    # Part A: the 6 new currencies alone, the whole span.
+    obs, left_a = mef.observe(data, currencies=mef.WIDER)
+    slope, t, n = mef.clustered_slope(obs)
+    net_a = mef.mean_net(mef.trades(obs))
+    a1, a2 = slope < 0 and t <= mef.T_BAR, net_a > 0
+    lines = ["", "  Part A, the 6 new currencies alone (NOK, SEK, SGD, ZAR, MXN, TRY):",
+             f"    A1. Slope {slope:+.4f} per unit of R (t {t:+.2f}, clustered by month; {n} "
+             f"currency-months; -2 needed): {'pass' if a1 else 'FAIL'}",
+             f"    A2. Net per trade {bp(net_a)} over {len(mef.trades(obs))} trades: "
+             f"{'pass' if a2 else 'FAIL'}"]  # fmt: skip
+
+    # Part B: the 13-currency account and its control.
+    def account(threshold: float) -> tuple[Any, Any, Any, Any]:
+        acct = mea.simulate(data, threshold, currencies=every, size=mea.WIDER_SIZE)
+        ctrl = mea.simulate(data, threshold, control=True, currencies=every, size=mea.WIDER_SIZE)
+        for x in (acct, ctrl):
+            x.result.config_fingerprint = cfg.fingerprint()
+            x.result.code = code_version()
+        return acct, ctrl, compute_fx_metrics(acct.result), compute_fx_metrics(ctrl.result)
+
+    def save(acct: Any, m: Any, cm: Any, threshold: float) -> str:
+        return runs.save(
+            acct.result, m, params={"threshold_bps": round(threshold * 1e4), "currencies": 13},
+            start="2007-04", end="2022-12", research={"slug": slug, "version": version},
+            detail={"control": cm.to_dict(), "round_trips": len(acct.trades),
+                    "left_out": dict(acct.left_out), "by_currency": acct.by_currency(),
+                    "sizing": "3/13 of equity a trade", "financing": "none (one hour)"},
+        )  # fmt: skip
+
+    acct, _control, m, cm = account(mea.THRESHOLD)
+    run_id = save(acct, m, cm, mea.THRESHOLD)
+    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+                       ValidationLog(data_dir).studies())  # fmt: skip
+    dsr = deflated_sharpe(m.sharpe, m.days, m.skew, m.kurtosis, pools["forex"])
+    checks = mea.scorecard(m, cm, dsr, acct.by_currency(), len(acct.trades), mea.WIDER_BREADTH)
+    lines += ["", "  Part B, the 13-currency account (the earlier note's scorecard):"]
+    lines += [f"    {c.name}: {c.detail}: {'pass' if c.passed else 'FAIL'}" for c in checks]
+    passed = a1 and a2 and all(c.passed for c in checks)
+    if passed:
+        for thr in mea.NEIGHBOURS:
+            n_acct, _, nm, ncm = account(thr)
+            nid = save(n_acct, nm, ncm, thr)
+            ok = mea.neighbour_passes(nm, ncm)
+            lines.append(f"    7. Threshold {thr:.0%}: Sharpe {nm.sharpe:.2f} vs control "
+                         f"{ncm.sharpe:.2f} ({len(n_acct.trades)} trades; run {nid}): "
+                         f"{'pass' if ok else 'FAIL'}")  # fmt: skip
+            passed = passed and ok
+        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+                           ValidationLog(data_dir).studies())  # fmt: skip
+    else:
+        lines.append("    7. Neighbours not run: A and B (1)-(6) did not all pass")
+    lines += ["", f"  Verdict: {'PASS' if passed else 'FAIL'}", "", "  Reported, deciding nothing:"]
+    for label, cur, size in (("the 7 alone at 3/7 (findings 68's run: a code check)",
+                              mef.CURRENCIES, mea.SIZE),
+                             ("the 6 alone at 3/13", mef.WIDER, mea.WIDER_SIZE)):  # fmt: skip
+        part = mea.simulate(data, currencies=cur, size=size)
+        pm = compute_fx_metrics(part.result)
+        lines.append(f"    Account on {label}: {pm.final_equity:,.2f} AUD, Sharpe {pm.sharpe:.2f}, "
+                     f"{len(part.trades)} trades")  # fmt: skip
+    per: dict[str, list[Any]] = {c: [] for c in every}
+    for tr in acct.trades:
+        per[tr.currency].append(tr)
+    lines.append("    By currency (trades, net AUD, spread AUD): " + ", ".join(
+        f"{c} {len(v)} {sum(x.pnl for x in v):+.2f} {sum(x.spread for x in v):.2f}"
+        for c, v in per.items()))  # fmt: skip
+    tr_try = per["TRY"]
+    calm = [x for x in tr_try if x.at.year not in (2018, 2021)]
+    try_all, try_calm = sum(x.pnl for x in tr_try), sum(x.pnl for x in calm)
+    lines.append(f"    TRY: {try_all:+.2f} AUD over {len(tr_try)} trades; without 2018 and "
+                 f"2021 {try_calm:+.2f} over {len(calm)}")  # fmt: skip
+    sold = [x for x in acct.trades if not x.buy]
+    bought = [x for x in acct.trades if x.buy]
+    got_b, got_s = sum(x.pnl for x in bought), sum(x.pnl for x in sold)
+    lines.append(f"    Selling USD {len(bought)} ({got_b:+.2f} AUD), buying USD "
+                 f"{len(sold)} ({got_s:+.2f} AUD); control "
+                 f"{cm.final_equity:,.2f} AUD, Sharpe {cm.sharpe:.2f}")  # fmt: skip
+    per_year: dict[int, float] = {}
+    for tr in acct.trades:
+        per_year[tr.at.year] = per_year.get(tr.at.year, 0.0) + tr.pnl
+    lines.append("    By year (AUD): " + ", ".join(f"{y} {v:+.2f}"
+                                                for y, v in sorted(per_year.items())))  # fmt: skip
+    monthly = em.monthly_returns(acct.result.equity["close_time"].to_list(),
+                                 acct.result.equity["equity"].to_list())  # fmt: skip
+    for name, series in _fx_overlap_series(data_dir).items():
+        common = [k for k in series if k in monthly]
+        if len(common) >= 3:
+            r = float(np.corrcoef([monthly[k] for k in common], [series[k] for k in common])[0, 1])
+            lines.append(f"    Correlation of monthly returns with {name}: {r:+.2f} over "
+                         f"{len(common)} months")  # fmt: skip
+    left = Counter(left_a) + acct.left_out
+    if left:
+        lines.append(
+            "    Left out (currency-months, A and B): "
+            + ", ".join(f"{k} {v}" for k, v in sorted(left.items()))
+        )
+    lines += [
+        "",
+        f"  Deflated Sharpe   {'n/a' if dsr is None else f'{dsr:.0%}'} (95% needed)",
+        f"  {format_pools(pools, 'forex')}",
+        f"  Run {run_id}, logged as a trial of {slug} v{version} (forex pool)",
+    ]
+    report = format_fx_report(acct.result, m, lines)
+    target = data_dir / "studies" / "month-end-fix-wider.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps({"note": slug, "run": run_id, "verdict": passed,
                                   "report": report}, indent=2))  # fmt: skip
@@ -3095,13 +3237,26 @@ def ingest_external(data_dir: DataDir = Path("data")) -> None:
 
 
 @app.command("ingest-fix-inputs")
-def ingest_fix_inputs(data_dir: DataDir = Path("data")) -> None:
+def ingest_fix_inputs(
+    data_dir: DataDir = Path("data"),
+    wider: Annotated[
+        bool,
+        typer.Option(
+            "--wider",
+            help="The revival's 6 more currencies (NOK, SEK, SGD, ZAR, MXN, TRY) instead.",
+        ),
+    ] = False,
+) -> None:
     """For the month-end fix study: hourly OANDA bid/ask for the 7 USD pairs (2007-03 to
     2022-12) and daily closes of the 8 national stock indices (Yahoo Finance, 2006-12 to
     2022-12). Nothing from the forex holdout. Read-only; the token comes from
     KESTREL_OANDA_TOKEN. A series with integrity errors is not saved. About 5 minutes."""
     from kestrel.data import fx_hourly, indices
-    from kestrel.studies.economic_momentum import PAIRS
+    from kestrel.studies import month_end_fix as mef
+
+    currencies = mef.WIDER if wider else ("AUD", *mef.CURRENCIES)
+    pairs = sorted({mef.ALL_PAIRS[c][0] for c in currencies})
+    wanted = indices.WIDER if wider else indices.INDICES
 
     try:
         auth = fx.token()
@@ -3110,7 +3265,7 @@ def ingest_fix_inputs(data_dir: DataDir = Path("data")) -> None:
         raise typer.Exit(code=1) from None
     failed = False
     with httpx.Client(timeout=60) as http:
-        for pair, _ in PAIRS.values():
+        for pair in pairs:
             try:
                 frame = fx_hourly.fetch_hourly(pair, http, auth)
                 saved = fx_hourly.save(frame, data_dir, pair)
@@ -3120,7 +3275,7 @@ def ingest_fix_inputs(data_dir: DataDir = Path("data")) -> None:
                 continue
             span = f"{str(frame['open_time'].min())[:10]} to {str(frame['open_time'].max())[:10]}"
             typer.echo(f"{pair}: {frame.height} hours, {span}: {saved}")
-        for currency, (symbol, name) in indices.INDICES.items():
+        for currency, (symbol, name) in wanted.items():
             try:
                 closes, empty = indices.fetch(currency, http)
                 saved = indices.save(closes, data_dir, currency)
