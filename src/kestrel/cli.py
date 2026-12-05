@@ -654,6 +654,10 @@ def fx_study(
         "economic-momentum": ("does-economic-momentum-pick-currencies", "study:economic-momentum"),
         "fx-value": ("does-real-exchange-rate-value-pick-currencies", "study:fx-value"),
         "month-end-fix": ("do-month-end-hedge-flows-move-currencies-into", "study:month-end-fix"),
+        "month-end-fix-account": (
+            "trading-the-month-end-hedge-flow-into-the-4pm",
+            "study:month-end-fix-account",
+        ),
     }
     if study not in notes:
         typer.echo(f"no forex study {study!r}; one of {', '.join(notes)}", err=True)
@@ -670,6 +674,11 @@ def fx_study(
         holdout = cfg.fx.holdout_start
         markup = float(cfg.fx.financing_markup_pct) / 100
         rates = Rates.load(data_dir)
+        if study == "month-end-fix-account":
+            report = _month_end_fix_account(data_dir, slug, note.version, cfg)
+            store.mark_backtested(s.slug, note.version)
+            typer.echo(report)
+            return
         if study in ("economic-momentum", "fx-value", "month-end-fix"):
             run_study = {"economic-momentum": _economic_momentum, "fx-value": _fx_value,
                          "month-end-fix": _month_end_fix}[study]  # fmt: skip
@@ -770,6 +779,103 @@ def _month_end_fix(
         result.overlap[name] = mef.correlation(pnl, series)
     report = mef.format_result(result)
     return report, mef.save(result, slug, report, data_dir, _commit())
+
+
+def _month_end_fix_account(data_dir: Path, slug: str, version: int, cfg: Any) -> str:
+    """The month-end fix flow as an A$500 account: saved as a forex run (a trial), its
+    control beside it, the note's scorecard, and the neighbours only if (1)-(6) pass."""
+    from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
+    from kestrel.backtest.runs import RunStore
+    from kestrel.data import fx_hourly, indices
+    from kestrel.provenance import code_version
+    from kestrel.studies import economic_momentum as em
+    from kestrel.studies import month_end_account as mea
+    from kestrel.studies import month_end_fix as mef
+    from kestrel.validation.deflated import deflated_sharpe, every_pool, format_pools
+    from kestrel.validation.log import ValidationLog
+
+    holdout = cfg.fx.holdout_start
+    hours = {}
+    for pair, _ in em.PAIRS.values():
+        frame = fx_hourly.load(data_dir, pair).filter(pl.col("open_time") < holdout)
+        hours[pair] = mef.bars_by_hour(frame)
+    data = mef.Data(hours, mef.IndexCloses({c: indices.load(data_dir, c) for c in indices.INDICES}))
+    runs = FxRunStore(data_dir)
+
+    def one(threshold: float) -> tuple[Any, Any, Any, Any, str]:
+        acct = mea.simulate(data, threshold)
+        ctrl = mea.simulate(data, threshold, control=True)
+        for a in (acct, ctrl):
+            a.result.config_fingerprint = cfg.fingerprint()
+            a.result.code = code_version()
+        m, cm = compute_fx_metrics(acct.result), compute_fx_metrics(ctrl.result)
+        run_id = runs.save(
+            acct.result, m, params={"threshold_bps": round(threshold * 1e4)},
+            start="2007-04", end="2022-12", research={"slug": slug, "version": version},
+            detail={"control": cm.to_dict(), "round_trips": len(acct.trades),
+                    "left_out": dict(acct.left_out), "by_currency": acct.by_currency(),
+                    "sizing": "3/7 of equity a trade", "financing": "none (one hour)"},
+        )  # fmt: skip
+        return acct, ctrl, m, cm, run_id
+
+    acct, _control, m, cm, run_id = one(mea.THRESHOLD)
+    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+                       ValidationLog(data_dir).studies())  # fmt: skip
+    dsr = deflated_sharpe(m.sharpe, m.days, m.skew, m.kurtosis, pools["forex"])
+    checks = mea.scorecard(m, cm, dsr, acct.by_currency(), len(acct.trades))
+    lines = ["", "  The note's tests (all needed):"]
+    lines += [f"    {c.name}: {c.detail}: {'pass' if c.passed else 'FAIL'}" for c in checks]
+    passed = all(c.passed for c in checks)
+    if passed:
+        for t in mea.NEIGHBOURS:
+            n_acct, _, nm, ncm, nid = one(t)
+            ok = mea.neighbour_passes(nm, ncm)
+            lines.append(f"    7. Threshold {t:.0%}: Sharpe {nm.sharpe:.2f} vs control "
+                         f"{ncm.sharpe:.2f} ({len(n_acct.trades)} trades; run {nid}): "
+                         f"{'pass' if ok else 'FAIL'}")  # fmt: skip
+            passed = passed and ok
+        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+                           ValidationLog(data_dir).studies())  # fmt: skip
+    else:
+        lines.append("    7. Neighbours not run: (1)-(6) did not all pass")
+    lines += ["", f"  Verdict: {'PASS' if passed else 'FAIL'}", "", "  Reported, deciding nothing:"]
+    sold = [t for t in acct.trades if not t.buy]
+    bought = [t for t in acct.trades if t.buy]
+    lines.append(f"    Round trips {len(acct.trades)}: selling USD {len(bought)} "
+                 f"({sum(t.pnl for t in bought):+.2f} AUD), buying USD {len(sold)} "
+                 f"({sum(t.pnl for t in sold):+.2f} AUD); spread paid "
+                 f"{sum(t.spread for t in acct.trades):.2f} AUD")  # fmt: skip
+    lines.append(f"    Control: {cm.final_equity:,.2f} AUD, Sharpe {cm.sharpe:.2f}, drawdown "
+                 f"{cm.max_drawdown:.1%}")  # fmt: skip
+    per_year: dict[int, float] = {}
+    for t in acct.trades:
+        per_year[t.at.year] = per_year.get(t.at.year, 0.0) + t.pnl
+    lines.append("    By year (AUD): " + ", ".join(f"{y} {v:+.2f}"
+                                                for y, v in sorted(per_year.items())))  # fmt: skip
+    monthly = em.monthly_returns(acct.result.equity["close_time"].to_list(),
+                                 acct.result.equity["equity"].to_list())  # fmt: skip
+    for name, series in _fx_overlap_series(data_dir).items():
+        common = [k for k in series if k in monthly]
+        if len(common) >= 3:
+            c = float(np.corrcoef([monthly[k] for k in common], [series[k] for k in common])[0, 1])
+            lines.append(f"    Correlation of monthly returns with {name}: {c:+.2f} over "
+                         f"{len(common)} months")  # fmt: skip
+    if acct.left_out:
+        lines.append(
+            "    Left out: " + ", ".join(f"{k} {v}" for k, v in sorted(acct.left_out.items()))
+        )
+    lines += [
+        "",
+        f"  Deflated Sharpe   {'n/a' if dsr is None else f'{dsr:.0%}'} (95% needed)",
+        f"  {format_pools(pools, 'forex')}",
+        f"  Run {run_id}, logged as a trial of {slug} v{version} (forex pool)",
+    ]
+    report = format_fx_report(acct.result, m, lines)
+    target = data_dir / "studies" / "month-end-fix-account.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"note": slug, "run": run_id, "verdict": passed,
+                                  "report": report}, indent=2))  # fmt: skip
+    return report
 
 
 def _fx_value(
