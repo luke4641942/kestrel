@@ -952,8 +952,8 @@ def short_study(
         str,
         typer.Argument(
             help="btc-regime-trend, btc-rotation, trend-vol-target, long-short-momentum, "
-            "cash-and-carry, cash-and-carry-okx, perp-listing, monitoring-tag or "
-            "monitoring-tag-2."
+            "cash-and-carry, cash-and-carry-okx, perp-listing, perp-listing-2, "
+            "monitoring-tag or monitoring-tag-2."
         ),
     ],
     research_dir: ResearchDir = Path("research"),
@@ -983,6 +983,9 @@ def short_study(
         return
     if name == "monitoring-tag-2":
         _tag_short_2(research_dir, data_dir, config)
+        return
+    if name == "perp-listing-2":
+        _perp_listing_2(research_dir, data_dir, config)
         return
     if name == "cash-and-carry-okx":
         if holdout_year:
@@ -1921,6 +1924,149 @@ def _carry_okx(research_dir: Path, data_dir: Path, config: Path) -> None:
 
 def _mondays(r: Any) -> list[Any]:
     return [r.first + timedelta(days=7 * k) for k in range(r.weeks)]
+
+
+NEW_PERPS = "new-perps.json"
+"""In data/funding/: the perps ``ingest-new-perps`` found, each with its spot pair."""
+
+
+@app.command("ingest-new-perps")
+def ingest_new_perps(
+    since: Annotated[str, typer.Option(help="First month a new perp may start, YYYY-MM.")],
+    end: Annotated[str, typer.Option(help="Last month of funding to fetch, YYYY-MM.")],
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """Find every USDT-M perp in Binance's archive (delisted ones too) whose funding files
+    start in or after ``since``, on a coin outside the locked confirmation half with spot
+    bars stored, and fetch its funding to ``end`` (for note
+    the-perp-listing-short-on-the-holdout-year). Perps already stored are left alone."""
+    from kestrel.data.universe import ArchiveListing
+    from kestrel.studies import listing_revival as lr
+
+    try:
+        cfg = load_config(config)
+        if cfg.split is None:
+            raise ValueError("no exploration split: the confirmation half can't be excluded")
+        first, last = Month.parse(since), Month.parse(end)
+        spot = {s for s, i in ParquetStore(data_dir).datasets() if i == Interval.D1}
+        found: dict[str, str] = {}
+        with ArchiveListing() as listing:
+            perps = lr.funding_symbols(listing)
+            typer.echo(f"{len(perps)} USDT-M perps in the archive")
+            for perp in perps:
+                pair = lr.spot_of(perp, spot)
+                if pair is None or pair in cfg.split.confirmation:
+                    continue
+                if funding.path(data_dir, perp).exists():
+                    continue  # already stored, so not new
+                months = lr.funding_months(listing, perp)
+                if not months or str(months[0]) < str(first):
+                    continue
+                history = funding.fetch(perp, months[0], last)
+                funding.save(history, data_dir)
+                found[perp] = pair
+                typer.echo(f"  {perp} ({pair}): funding from {history.frame['time'][0]:%Y-%m-%d}")
+    except (httpx.HTTPError, ValueError, ConfigError) as e:
+        typer.echo(f"couldn't list or fetch new perps: {e}", err=True)
+        raise typer.Exit(code=1) from None
+    target = Path(data_dir) / "funding" / NEW_PERPS
+    target.write_text(json.dumps({"since": since, "end": end, "perps": found}, indent=2))
+    typer.echo(f"{len(found)} new perps; listed in {target}")
+
+
+def _perp_listing_2(research_dir: Path, data_dir: Path, config: Path) -> None:
+    """Note the-perp-listing-short-on-the-holdout-year: the original events plus the holdout
+    year's new perps, pooled, run once and recorded once (one trial)."""
+    from kestrel.data.panel import load_panel
+    from kestrel.studies import listing_revival as lr
+    from kestrel.studies import shorting
+    from kestrel.studies.cross_section import perp_funding
+    from kestrel.studies.events import perp_listings
+    from kestrel.validation.deflated import trial_set
+    from kestrel.validation.log import Look, Study, ValidationLog
+
+    store = ResearchStore(research_dir)
+    target = Path(data_dir) / "holdout" / f"{lr.NOTE}.json"
+    try:
+        s, note = store.require_testable(lr.NOTE)
+        if note.implementation != lr.IMPLEMENTATION:
+            raise ValueError(f"{lr.NOTE} names {note.implementation}, not {lr.IMPLEMENTATION}")
+        if target.exists():
+            raise ValueError(f"{lr.NOTE} has already used the holdout; it is used once")
+        cfg = load_config(config)
+        if cfg.split is None:
+            raise ValueError("no exploration split")
+        holdout = cfg.backtest.holdout_start
+        listed = Path(data_dir) / "funding" / NEW_PERPS
+        if not listed.exists():
+            raise ValueError("no new perps listed: run kestrel ingest-new-perps first")
+        new_perps: dict[str, str] = json.loads(listed.read_text())["perps"]
+        btc = "BTCUSDT"
+        old_coins = sorted(set(cfg.split.exploration) | {btc, "ETHUSDT", "SOLUSDT"})
+        old_funding = {}
+        for c in old_coins:
+            f = perp_funding(str(data_dir), c)
+            old_funding[c] = None if f is None else f.filter(pl.col("time") < holdout)
+        new_funding = {pair: funding.load(data_dir, perp) for perp, pair in new_perps.items()}
+        coins = sorted(set(old_coins) | set(new_funding))
+        stored = {s for s, i in ParquetStore(data_dir).datasets() if i == Interval.D1}
+        panel = load_panel(
+            ParquetStore(data_dir), [c for c in coins if c in stored], Interval.D1,
+            Month(2017, 8), Month(2026, 11),
+        )  # fmt: skip
+        tiers = [(float(v), float(b) / 1e4) for v, b in cfg.universe.spread_tiers]
+        all_funding = {**old_funding, **new_funding}
+        typer.echo(f"HOLDOUT USED: {lr.IMPLEMENTATION} on {len(coins)} coins for {lr.NOTE} "
+                   f"v{note.version}")  # fmt: skip
+        g = shorting.grid(panel, all_funding, tiers)
+
+        def first_of(f: pl.DataFrame | None) -> datetime | None:
+            return None if f is None or f.height == 0 else cast(datetime, f["time"].min())
+
+        old = [(e.coin, e.day) for e in perp_listings(
+            g, {c: first_of(old_funding[c]) for c in old_coins}, holdout)]  # fmt: skip
+        new = [
+            (e.coin, e.day)
+            for e in perp_listings(
+                g,
+                {c: first_of(f) for c, f in new_funding.items()},
+                lr.YEAR_END + timedelta(days=30),
+            )
+            if lr.YEAR_START.date() <= e.day < lr.YEAR_END.date()
+        ]
+        fee = float(cfg.costs.taker_fee_bps) / 1e4
+        revival, _ = lr.score(g, old, new, fee, shorting.market_returns(g, btc))
+    except (ConfigError, ValueError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    text = lr.format_revival(revival)
+    log = ValidationLog(data_dir)
+    p = revival.pooled
+    log.save(
+        Study(
+            kind="short-study", strategy=lr.IMPLEMENTATION, symbol="UNIVERSE", interval="1d",
+            start=str(p.first), end=str(p.last), looks=[Look({}, p.sharpe)],
+            verdict=revival.verdict, detail={"note": lr.NOTE, "hypothetical": True},
+        )
+    )  # fmt: skip
+    trials = trial_set(RunStore(data_dir).summaries(), log.studies())
+    store.mark_backtested(s.slug, note.version)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    doc = {
+        "research": lr.NOTE, "version": note.version,
+        "recorded_at": datetime.now(UTC).isoformat(), "verdict": revival.verdict,
+        "old_events": revival.old_events, "new_events": revival.new_events,
+        "new_coins": [[c, str(d)] for c, d in revival.new_coins],
+        "old_trades": revival.old_trades, "new_trades": revival.new_trades,
+        "years": revival.years, "tests": revival.tests, "return": p.ret, "sharpe": p.sharpe,
+        "max_drawdown": p.max_drawdown, "mean_trade": p.mean_trade, "p": p.p, "report": text,
+    }  # fmt: skip
+    target.write_text(json.dumps(doc, indent=2, default=str))
+    typer.echo(text)
+    typer.echo(f"\nLogged 1 trial; the main pool now has {trials.count}. Recorded in {target}.")
 
 
 @app.command("direction-study")
