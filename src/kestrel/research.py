@@ -369,6 +369,9 @@ STUDIES = {
     "study:month-end-fix-wider": "kestrel fx-study month-end-fix-wider",
     # VWAP's direction in volatile spells (Luke, 2026-12-03): drafted before its code exists.
     "study:volatile-vwap": "kestrel volatile-study --signal vwap",
+    # Does a network ensemble's doubt flag trend-vol-target's bad weeks (Luke, 2026-12-06):
+    # drafted before its code exists, so the note can freeze.
+    "study:ensemble-doubt": "kestrel doubt-study",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
     "study:beta-continuation": "kestrel direction-study beta-continuation",
     "study:min-orders": "kestrel min-order-study",
