@@ -1,0 +1,28 @@
+{
+  "slug": "does-a-network-ensemble-s-doubt-flag-trend-vol",
+  "name": "Does a network ensemble's doubt flag trend-vol-target's bad weeks",
+  "created_at": "2026-12-06T11:51:32.078209+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-06T11:51:32.078209+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-06T11:57:22.489751+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-06T12:01:59.210649+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-06T12:07:49.609104+00:00",
+      "reason": "KILL by the note's own rule (findings 70, run once 2026-12-06): all four tests fail and the gap points the wrong way. High-doubt weeks +0.62% [-0.78%, +1.96%]; worse on none of the 3 coins; halves -0.10% then +1.25%; doubt rank t -0.00 beyond volatility. The doubt did not track the ensemble's own errors (+0.025) and the forecast had no skill (-0.016). Not too weak to tell: the interval half-width (1.4%) met the power the note stated. Rejected by Luke, 2026-12-06."
+    }
+  ]
+}
