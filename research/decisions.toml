@@ -565,3 +565,12 @@ decision = "drop"
 decided = 2026-12-04
 reason = "Dropped with its note (Luke, 2026-12-04): ranking G1's coins by residual momentum gave Sharpe 1.48 against 1.57 for plain G1 on the same coins and period, and no gentler losses in BTC's falls; luck 1%, walk-forward 5 of 11 (findings 62). G1's edge is its BTC regime gate, which both share. Rejected before its holdout year, so the 7 holdout-set coins' year stays unread."
 evidence = ["residual-momentum-in-g1-s-rule"]
+
+[[decision]]
+strategy = "study:month-end-fix-account"
+name = "Trading the month-end hedge flow into the London 4pm fix (forex)"
+market = "7 USD pairs (EUR, JPY, GBP, CHF, CAD, AUD, NZD), one hour a month"
+decision = "drop"
+decided = 2026-12-05
+reason = "Dropped (Luke, 2026-12-05), after its one revival failed; earlier the same day kept on watch, its note having failed only luck. Both notes rejected. The study (findings 67) found the effect (fix-hour slope after 2015 -0.0121, t -2.06; +3.7 bps net a trade, interval [+0.2, +7.0]). As an A$500 account (findings 68, 2007-04 to 2022-12): Sharpe 0.53 against 0.03 for selling the dollar into the same month-end fixes, so the edge is the flow, not the dollar's drift; 7 of 7 two-year windows positive, break-even spread 2.6x, drawdown -5.6%, 6 of 7 currencies profitable; fails the deflated Sharpe (71%, forex pool of 3). Too weak to tell, and low reward by construction (one hour a month: +0.65% a year). Its one revival (note the-month-end-hedge-flow-on-13-currencies, findings 69) added NOK, SEK, SGD, ZAR, MXN and TRY and FAILED: on the 6 alone, data no rule had read, the fix-hour slope was -0.0006 (t -0.23) and net -6.7 bps a trade; the 13-currency account had Sharpe -0.27. So the 7-currency result is G10-specific or luck, and this mode's revival is spent. The 2023+ hourly data is unread. Independent of everything held (monthly correlation +0.01 with trend-vol-target on BTC)."
+evidence = ["do-month-end-hedge-flows-move-currencies-into", "trading-the-month-end-hedge-flow-into-the-4pm", "the-month-end-hedge-flow-on-13-currencies"]

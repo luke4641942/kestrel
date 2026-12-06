@@ -101,5 +101,6 @@ describe("needs shorting", () => {
   it("is counted and named apart from the other decisions", () => {
     expect(tally({ pursue: 1, watch: 0, needsShorting: 1, drop: 2 })).toBe("1 pursue · 1 needs shorting · 2 drop");
     expect(familyOf("study:cash-and-carry").key).toBe("shorting");
+    expect(familyOf("study:month-end-fix-account").key).toBe("signals");
   });
 });

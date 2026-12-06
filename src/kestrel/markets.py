@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from kestrel.research import STUDIES
+
 AssetClass = Literal["crypto", "forex", "futures"]
 ASSET_CLASSES: tuple[AssetClass, ...] = ("crypto", "forex", "futures")
 POOL_OF_CLASS: dict[AssetClass, str] = {"crypto": "main", "forex": "forex", "futures": "futures"}
@@ -20,5 +22,7 @@ POOL_OF_CLASS: dict[AssetClass, str] = {"crypto": "main", "forex": "forex", "fut
 def asset_class(implementation: str | None) -> AssetClass:
     """The market an implementation trades; a draft with none yet is crypto's default."""
     if implementation and implementation.startswith("fx:"):
+        return "forex"
+    if implementation and STUDIES.get(implementation, "").startswith("kestrel fx-study "):
         return "forex"
     return "crypto"

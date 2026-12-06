@@ -24,6 +24,14 @@ def test_the_market_is_read_from_the_implementation() -> None:
     assert asset_class(None) == "crypto"
 
 
+def test_a_forex_study_is_forex() -> None:
+    """Studies run by kestrel fx-study are forex, read from their registered command."""
+    for key in ("study:fx-value", "study:month-end-fix", "study:month-end-fix-account",
+                "study:month-end-fix-wider"):  # fmt: skip
+        assert asset_class(key) == "forex", key
+    assert asset_class("study:cash-and-carry") == "crypto"
+
+
 def test_a_forex_strategy_can_be_decided(tmp_path: Path) -> None:
     (d,) = load_decisions(write(tmp_path, entry(strategy="fx:trend", decision="watch")))
     assert (d.strategy, d.decision) == ("fx:trend", "watch")

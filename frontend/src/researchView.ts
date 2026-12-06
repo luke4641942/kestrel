@@ -90,8 +90,9 @@ export const FAMILIES: Family[] = [
   {
     key: "signals",
     name: "Signals from other data",
-    what: "Funding rates, stablecoin supply, volatility regimes and the calendar.",
-    strategies: ["funding-hold", "funding-trend", "stablecoin-hold", "volatile-macd", "turn-of-month"],
+    what: "Funding rates, stablecoin supply, volatility regimes, the calendar and month-end flows.",
+    strategies: ["funding-hold", "funding-trend", "stablecoin-hold", "volatile-macd", "turn-of-month",
+      "study:month-end-fix-account"],
   },
   {
     key: "carry",
