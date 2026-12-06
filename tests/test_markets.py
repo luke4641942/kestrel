@@ -33,6 +33,20 @@ def test_index_cfds_are_their_own_market_and_pool() -> None:
     assert "indices" in POOLS
 
 
+def test_an_index_note_is_refused_by_the_crypto_backtest(tmp_path: Path) -> None:
+    import pytest
+
+    from kestrel.research import ResearchError, run_target
+
+    store = ResearchStore(tmp_path)
+    slug = store.create("An index note").slug
+    store.edit(slug, 1, dict.fromkeys(SECTIONS, "x"), "ix:intraday-trend")
+    store.freeze(slug, 1)
+    with pytest.raises(ResearchError, match="index CFDs"):
+        run_target(store, "ix:intraday-trend", slug)
+    assert asset_class("ix:intraday-trend") == "indices"
+
+
 def test_the_index_holdout_and_universe_are_fixed() -> None:
     """Pre-registered 2026-12-07 before any index data was ingested: never moved."""
     from datetime import UTC, datetime

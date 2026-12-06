@@ -27,6 +27,7 @@ from typing import Any, Literal
 
 from kestrel.atomic import write_atomically
 from kestrel.fx_strategy import FX_STRATEGIES
+from kestrel.ix_strategy import IX_STRATEGIES
 from kestrel.strategy import STRATEGIES
 
 Status = Literal["idea", "specified", "backtested", "validated", "paper", "live", "rejected"]
@@ -164,6 +165,7 @@ class ResearchStore:
             **STRATEGIES,
             **STUDIES,
             **FX_STRATEGIES,
+            **IX_STRATEGIES,
         }:
             raise ResearchError(f"unknown implementation {implementation!r}")
         note.sections.update(sections)
@@ -401,6 +403,10 @@ def run_target(
             )
         if note.implementation in FX_STRATEGIES:
             raise ResearchError(f"{research} trades forex: run it with kestrel fx-backtest")
+        if note.implementation in IX_STRATEGIES:
+            raise ResearchError(
+                f"{research} trades index CFDs: run it with {IX_STRATEGIES[note.implementation]}"
+            )
         return note.implementation, (s.slug, note.version)
     if strategy not in STRATEGIES:
         raise ResearchError(f"unknown strategy {strategy!r}; one of {', '.join(STRATEGIES)}")
