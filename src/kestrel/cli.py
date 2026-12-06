@@ -2411,6 +2411,56 @@ def _perp_listing_2(research_dir: Path, data_dir: Path, config: Path) -> None:
     typer.echo(f"\nLogged 1 trial; the main pool now has {trials.count}. Recorded in {target}.")
 
 
+@app.command("doubt-study")
+def doubt_study(
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """Does a network ensemble's doubt flag trend-vol-target's bad weeks
+    (kestrel.studies.ensemble_doubt), run once from its frozen note, before the holdout. A
+    study, not a trial."""
+    from kestrel.strategies.trend import TrendVolTarget
+    from kestrel.studies import ensemble_doubt as ed
+
+    slug, implementation = "does-a-network-ensemble-s-doubt-flag-trend-vol", "study:ensemble-doubt"
+    store = ResearchStore(research_dir)
+    try:
+        s, note = store.require_testable(slug)
+        if note.implementation != implementation:
+            raise ValueError(f"{slug} names {note.implementation}, not {implementation}")
+        holdout = load_config(config).backtest.holdout_start
+        bars = ParquetStore(data_dir)
+        per_coin: dict[str, list[Any]] = {}
+        first: dict[str, Any] = {}
+        for sym in ed.COINS:
+            daily = bars.read(sym, Interval.D1, None, holdout).sort("open_time")
+            if daily.is_empty():
+                raise ValueError(f"no stored {sym} 1d bars")
+            weights = TrendVolTarget(sym).target_weights(daily)
+            days = {
+                t.date(): ed.Day(t.date(), float(o), float(c))
+                for t, o, c in zip(daily["open_time"], daily["open"], daily["close"], strict=True)
+            }
+            holds = {
+                t.date(): (w is not None and w > 0)
+                for t, w in zip(daily["open_time"], weights, strict=True)
+            }
+            per_coin[sym] = ed.forecasts(sym, days, holds)
+            first[sym] = per_coin[sym][0].day if per_coin[sym] else None
+        result = ed.study(per_coin)
+        report = ed.format_result(result, first)
+        saved = ed.save(result, slug, report, data_dir, _commit())
+    except (ConfigError, ValueError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    store.mark_backtested(s.slug, note.version)
+    typer.echo(report)
+    typer.echo(f"\nSaved: {saved}")
+
+
 @app.command("direction-study")
 def direction_study(
     name: Annotated[
