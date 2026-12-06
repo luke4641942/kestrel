@@ -3286,6 +3286,46 @@ def ingest_external(data_dir: DataDir = Path("data")) -> None:
         raise typer.Exit(code=1) from None
 
 
+@app.command("ingest-indices")
+def ingest_indices(
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+) -> None:
+    """Index CFDs (P7): OANDA 5-minute bid/ask for the fixed universe ([indices] in the
+    config), 2005 up to the index holdout, never past it. Read-only; the token comes from
+    KESTREL_OANDA_TOKEN. An instrument with integrity errors is not saved. Prints each
+    year's New York session coverage (gaps reported, never filled). About 15 minutes."""
+    from kestrel.data import index_cfd
+
+    try:
+        ix = load_config(config).indices
+        if ix is None:
+            raise ConfigError("no [indices] section in the config")
+        auth = fx.token()
+    except (ConfigError, fx.FxError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    failed = False
+    with httpx.Client(timeout=60) as http:
+        for name in ix.instruments:
+            try:
+                frame = index_cfd.fetch(name, http, auth, ix.holdout_start)
+                saved = index_cfd.save(frame, data_dir, name, ix.holdout_start)
+            except (httpx.HTTPError, fx.FxError) as e:
+                typer.echo(f"{name}: {e}", err=True)
+                failed = True
+                continue
+            span = f"{str(frame['open_time'].min())[:16]} to {str(frame['open_time'].max())[:16]}"
+            typer.echo(f"{name}: {frame.height:,} candles, {span} UTC: {saved}")
+            typer.echo("  year  session days  complete  missing session candles")
+            for y in index_cfd.coverage(frame):
+                typer.echo(f"  {y.year}  {y.weekdays:12}  {y.complete:8}  {y.missing:8,}")
+    if failed:
+        raise typer.Exit(code=1)
+
+
 @app.command("ingest-fix-inputs")
 def ingest_fix_inputs(
     data_dir: DataDir = Path("data"),
