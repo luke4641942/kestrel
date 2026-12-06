@@ -21,6 +21,12 @@ then.
   overnight financing. The spot, long-only rule above stays for crypto. No forex trading
   (paper or live) before a pass. Futures are research-only and parked until the account is
   far bigger.
+- **Index CFDs (P7, Luke 2026-12-07): research first, their own market.** The four big US
+  indices as CFDs through an ASIC-licensed broker, long and short (retail leverage capped
+  by ASIC); costed as the bid/ask spread from the data, plus overnight financing for any
+  position held past the broker's daily cut-off. Chosen over futures: free 5-minute bid/ask
+  history back to 2005 (OANDA), and a position size that fits the account. No index
+  trading (paper or live) before a pass.
 - A strategy must behave identically in backtest, paper and live. Strategies talk to an
   `ExecutionVenue` interface, never to an exchange directly.
 
@@ -123,6 +129,10 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
       bid/ask daily data, an engine that takes signed and leveraged weights (margin,
       financing, AUD accounting; parity with the crypto engine when both are off), then the
       first note: trend following across the 10 pairs, with published outside evidence.
+- [ ] P7 Index CFDs (started 2026-12-07): rules (market, pool, holdout, universe; `[indices]`
+      in kestrel.toml, `ix:` keys), 5-minute bid/ask data, an intraday engine (New York
+      session, entries and a forced exit by the clock), then the first note: an intraday
+      trend rule from a viewer's published backtest, judged on 2007-2019.
 - Parked: P5 perps (see Parked), futures research (paid data; contracts too large for the
   account), multi-strategy portfolios, Settings page.
 
@@ -260,16 +270,17 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
 - **Don't rescue a strategy by tuning.** A setting chosen after seeing results is a new
   trial. A genuinely new reason means a new note version, and its runs count.
 - **Markets on the dashboard (Luke, 2026-11-23).** A switcher in the top bar (All, Crypto,
-  Forex, Futures parked) filters Research, Strategies and Backtests; pages built for crypto
-  only say so under another market. A strategy's market is read from its key
-  (`kestrel.markets`: `fx:` is forex), never written twice. The Research tab's grid lays
+  Forex, Index CFDs, Futures parked) filters Research, Strategies and Backtests; pages built
+  for crypto only say so under another market. A strategy's market is read from its key
+  (`kestrel.markets`: `fx:` is forex, `ix:` index CFDs; a study by its registered
+  command), never written twice. The Research tab's grid lays
   families against markets, each column with its own luck bar and every pool's total; a
   good cell nobody predicted is a lead for a new note, never a finding.
 - **Trial pools: one per market (Luke, 2026-11-23).** Crypto (every trial up to now),
   forex, and futures each have their own trial log and luck bar; a pass is judged only
   against its own pool. Fixed before any forex or futures result; pools are never merged
-  or split after a look. Every report of a luck bar also states the total trials across
-  all pools. An idea carried over from crypto (trend-vol-target, say) is a new trial in
+  or split after a look. Index CFDs (2026-12-07) have their own pool too, fixed before any
+  index result. Every report of a luck bar also states the total trials across all pools. An idea carried over from crypto (trend-vol-target, say) is a new trial in
   the new pool, and its note says where its shape came from.
 - **Forex holdout starts 2023-01-01 00:00 UTC (fixed, pre-registered 2026-11-23 before any
   forex data was ingested; never move it).** Research uses forex data before it. Disclosed:
@@ -278,6 +289,15 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   rule. A forex holdout verdict for a trend strategy is reported with and without those two
   pairs, and must pass both ways. Universe fixed now: EURUSD, GBPUSD, USDJPY, USDCHF, USDCAD,
   AUDUSD, NZDUSD, EURGBP, EURJPY, GBPJPY; adding a pair later is a note, never a rescue.
+- **Index CFD holdout starts 2025-01-01 00:00 UTC (fixed, pre-registered 2026-12-07 before
+  any index data was ingested; never move it).** Only four candles' timestamps were read
+  first, to confirm the instruments and that their 5-minute history starts in 2005.
+  Research uses index data before it. Universe fixed now: Nasdaq 100, S&P 500, Dow, Russell
+  2000 (OANDA's NAS100_USD, SPX500_USD, US30_USD, US2000_USD); adding one later is a note,
+  never a rescue. Disclosed: published backtests (a viewer's and a video's) have already
+  read 2020 to 2026-11 on all four with one intraday trend rule, so for any rule shaped
+  like it those years are seen; 2005-2019 is unseen by them, and is where such a rule is
+  judged.
 - **Holdout starts 2025-11-01 00:00 UTC (fixed, pre-registered 2026-10-31).** All
   research, tuning and validation use data before it. The engine refuses holdout data
   without the CLI's explicit flag and logs every such run; the dashboard and API can never

@@ -63,10 +63,11 @@ class TrialSet:
         return self.expected_max_sharpe * math.sqrt(DAYS_PER_YEAR)
 
 
-Pool = Literal["main", "confirmation", "forex"]
-POOLS: tuple[Pool, ...] = ("main", "confirmation", "forex")
+Pool = Literal["main", "confirmation", "forex", "indices"]
+POOLS: tuple[Pool, ...] = ("main", "confirmation", "forex", "indices")
 """One pool per market (Luke, 2026-11-23): "main" is crypto (every trial before forex),
-"confirmation" the exploration experiment's confirmation runs, "forex" P6. A pass is
+"confirmation" the exploration experiment's confirmation runs, "forex" P6, "indices" the
+index CFDs (P7, 2026-12-07). A pass is
 judged against its own pool; every report of a bar also gives the total of all pools."""
 
 
@@ -76,6 +77,8 @@ def pool_of(item: dict[str, Any]) -> Pool:
     (kestrel.exploration) are counted apart from the main crypto research."""
     if item.get("market") == "forex":
         return "forex"
+    if item.get("market") == "indices":
+        return "indices"
     return "confirmation" if item.get("confirmation") else "main"
 
 
@@ -91,7 +94,8 @@ def format_pools(pools: dict[Pool, TrialSet], judged: Pool) -> str:
     """The bar a result is judged against, and the total across every pool beside it."""
     own = pools[judged]
     total = sum(t.count for t in pools.values())
-    names = {"main": "crypto", "confirmation": "confirmation", "forex": "forex"}
+    names = {"main": "crypto", "confirmation": "confirmation", "forex": "forex",
+             "indices": "index CFDs"}  # fmt: skip
     return (
         f"Luck bar ({names[judged]} pool): Sharpe {own.expected_max_sharpe_annual:.2f} from "
         f"{own.count} trials; {total} trials across all pools "

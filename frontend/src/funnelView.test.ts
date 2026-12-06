@@ -11,8 +11,9 @@ const confirmation: PoolFunnel = {
   luck_bar: 0.05, cleared_luck: 0, unscored: 2, passed_own_test: 1,
 };
 const forex: PoolFunnel = { ...main, pool: "forex", trials: 2, positive: 0, beat_holding: 0, no_holding: 2 };
+const indices: PoolFunnel = { ...main, pool: "indices", trials: 0, positive: 0, beat_holding: 0, no_holding: 0 };
 const funnel: Funnel = {
-  pools: [main, confirmation, forex],
+  pools: [main, confirmation, forex, indices],
   kept: { decisions: { pursue: 6, watch: 2, "needs-shorting": 1, drop: 48 }, holdouts: 10, holdouts_passed: 5, paper_accounts: 8 },
   all_trials: 884,
 };
@@ -36,9 +37,10 @@ describe("the funnel", () => {
   });
 
   it("shows each market its own pools", () => {
-    expect(poolsFor(funnel, "all").map((p) => p.pool)).toEqual(["main", "confirmation", "forex"]);
+    expect(poolsFor(funnel, "all").map((p) => p.pool)).toEqual(["main", "confirmation", "forex", "indices"]);
     expect(poolsFor(funnel, "crypto").map((p) => p.pool)).toEqual(["main", "confirmation"]);
     expect(poolsFor(funnel, "forex").map((p) => p.pool)).toEqual(["forex"]);
+    expect(poolsFor(funnel, "indices").map((p) => p.pool)).toEqual(["indices"]);
     expect(poolsFor(funnel, "futures")).toEqual([]);
   });
 

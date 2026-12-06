@@ -24,6 +24,42 @@ def test_the_market_is_read_from_the_implementation() -> None:
     assert asset_class(None) == "crypto"
 
 
+def test_index_cfds_are_their_own_market_and_pool() -> None:
+    from kestrel.validation.deflated import POOLS, pool_of
+
+    assert asset_class("ix:intraday-trend") == "indices"
+    assert pool_of({"market": "indices"}) == "indices"
+    assert pool_of({"market": "forex"}) == "forex"
+    assert "indices" in POOLS
+
+
+def test_the_index_holdout_and_universe_are_fixed() -> None:
+    """Pre-registered 2026-12-07 before any index data was ingested: never moved."""
+    from datetime import UTC, datetime
+
+    from kestrel.config import load_config
+
+    ix = load_config(REPO_CONFIG).indices
+    assert ix is not None
+    assert ix.holdout_start == datetime(2025, 1, 1, tzinfo=UTC)
+    assert ix.instruments == ("NAS100_USD", "SPX500_USD", "US30_USD", "US2000_USD")
+    assert ix.account_currency == "AUD"
+
+
+def test_a_bad_index_section_is_refused() -> None:
+    import pytest
+
+    from kestrel.config import ConfigError, _indices
+
+    with pytest.raises(ConfigError):
+        _indices(
+            {"holdout_start": "2025", "instruments": ["NAS100_USD"], "account_currency": "AUD"}
+        )
+    with pytest.raises(ConfigError):
+        _indices({"holdout_start": __import__("datetime").date(2025, 1, 1),
+                  "instruments": ["nasdaq"], "account_currency": "AUD"})  # fmt: skip
+
+
 def test_a_forex_study_is_forex() -> None:
     """Studies run by kestrel fx-study are forex, read from their registered command."""
     for key in ("study:fx-value", "study:month-end-fix", "study:month-end-fix-account",
@@ -71,7 +107,7 @@ def test_the_api_labels_markets_and_serves_forex_runs(tmp_path: Path) -> None:
     assert notes == {"A crypto note": "crypto", "A forex note": "forex"}
     v = client.get("/api/validation").json()
     assert v["pools"]["forex"] == 1
-    assert set(v["pool_bars"]) == {"main", "confirmation", "forex"}
+    assert set(v["pool_bars"]) == {"main", "confirmation", "forex", "indices"}
     (run,) = client.get("/api/fx-runs").json()
     assert run["asset_class"] == "forex"
     assert run["deflated_trials"] == 1

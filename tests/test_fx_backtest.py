@@ -79,7 +79,10 @@ def test_forex_runs_have_their_own_pool() -> None:
     assert (pools["main"].count, pools["forex"].count, pools["confirmation"].count) == (1, 2, 0)
     text = format_pools(pools, "forex")
     assert "forex pool" in text
-    assert "from 2 trials; 3 trials across all pools (crypto 1, confirmation 0, forex 2)" in text
+    assert (
+        "from 2 trials; 3 trials across all pools (crypto 1, confirmation 0, forex 2, index CFDs 0)"
+        in text
+    )
 
 
 class Peeking:
@@ -179,7 +182,9 @@ def test_a_frozen_forex_note_runs_saves_and_counts(tmp_path: Path, registered: s
     assert saved["detail"]["financing_markup_pct"] == 1.0
     assert store.get(slug).status == "backtested"
     assert "forex pool" in run.report
-    assert "1 trials across all pools (crypto 0, confirmation 0, forex 1)" in run.report
+    assert (
+        "1 trials across all pools (crypto 0, confirmation 0, forex 1, index CFDs 0)" in run.report
+    )
     assert math.isfinite(saved["metrics"]["sharpe"])
     # Long EUR against AUD pays the rate gap (1% - 4%) and the markup: financing is negative.
     assert saved["metrics"]["financing"] < 0

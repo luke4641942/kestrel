@@ -1,30 +1,36 @@
-// Which market a page shows (Luke, 2026-11-23): crypto, forex or, parked, futures. Kept
+// Which market a page shows (Luke, 2026-11-23): crypto, forex, index CFDs (2026-12-07) or, parked, futures. Kept
 // out of components so it can be tested directly. The market of a decision, note or run
 // comes from the API (`asset_class`, read from the implementation's key).
 import type { Decision, FxRun, ResearchSummary, Validation } from "./api";
 import { FAMILIES, familyOf, type Family } from "./researchView";
 
-export type AssetClass = "crypto" | "forex" | "futures";
+export type AssetClass = "crypto" | "forex" | "indices" | "futures";
 export type Market = "all" | AssetClass;
 
 export const MARKETS: { id: Market; label: string; parked?: string }[] = [
   { id: "all", label: "All" },
   { id: "crypto", label: "Crypto" },
   { id: "forex", label: "Forex" },
+  { id: "indices", label: "Index CFDs" },
   { id: "futures", label: "Futures", parked: "Parked: paid data, and contracts too large for the account." },
 ];
 
-export const ASSET_CLASSES: AssetClass[] = ["crypto", "forex", "futures"];
+export const ASSET_CLASSES: AssetClass[] = ["crypto", "forex", "indices", "futures"];
 
-export const LABEL: Record<AssetClass, string> = { crypto: "Crypto", forex: "Forex", futures: "Futures" };
+export const LABEL: Record<AssetClass, string> = {
+  crypto: "Crypto",
+  forex: "Forex",
+  indices: "Index CFDs",
+  futures: "Futures",
+};
 
 /** The trial pool a market's results are judged against (kestrel.markets). */
-export const POOL: Record<AssetClass, string> = { crypto: "main", forex: "forex", futures: "futures" };
+export const POOL: Record<AssetClass, string> = { crypto: "main", forex: "forex", indices: "indices", futures: "futures" };
 
 /** An item with a market (missing means crypto, as everything was before forex). */
 export function classOf(item: { asset_class?: string }): AssetClass {
   const c = item.asset_class;
-  return c === "forex" || c === "futures" ? c : "crypto";
+  return c === "forex" || c === "indices" || c === "futures" ? c : "crypto";
 }
 
 export function inMarket(item: { asset_class?: string }, market: Market): boolean {
@@ -34,11 +40,11 @@ export function inMarket(item: { asset_class?: string }, market: Market): boolea
 /** Pages built for crypto only, so far. Under another market they say so rather than
  * silently showing crypto. */
 const CRYPTO_ONLY: Record<string, string> = {
-  trading: "Paper trading runs crypto accounts only; forex trades nothing before a note passes.",
-  charts: "Charts read the crypto store; forex candles aren't charted yet.",
+  trading: "Paper trading runs crypto accounts only; forex and index CFDs trade nothing before a note passes.",
+  charts: "Charts read the crypto store; forex and index candles aren't charted yet.",
   regimes: "Regimes are fitted on crypto markets only.",
-  costs: "This page prices a Binance spot trade. Forex costs are the spread and nightly financing (Rules).",
-  data: "This page manages the crypto store; forex data comes from kestrel ingest-fx.",
+  costs: "This page prices a Binance spot trade. Forex and index CFD costs are the spread and nightly financing (Rules).",
+  data: "This page manages the crypto store; forex and index data come from their own ingest commands.",
 };
 
 /** The notice a page shows under ``market`` (and whether it then falls back to showing

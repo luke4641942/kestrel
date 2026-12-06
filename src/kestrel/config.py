@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tomllib
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
@@ -101,6 +102,18 @@ class FxConfig:
 
 
 @dataclass(frozen=True)
+class IndicesConfig:
+    """Index CFDs (P7): their own market, holdout and fixed instruments (docs/rules.md,
+    2026-12-07)."""
+
+    holdout_start: datetime
+    """First instant of the index-CFD holdout (UTC); pre-registered before any index data."""
+    instruments: tuple[str, ...]
+    """The fixed universe, as OANDA instrument names (NAS100_USD)."""
+    account_currency: str = "AUD"
+
+
+@dataclass(frozen=True)
 class Config:
     account_currency: str
     costs: CostConfig
@@ -111,6 +124,8 @@ class Config:
     document: dict[str, Any]
     fx: FxConfig | None = None
     """``[fx]``, when the config has one."""
+    indices: IndicesConfig | None = None
+    """``[indices]``, when the config has one."""
     split: Split | None = None
     """The exploration experiment's split (kestrel.exploration), read from beside the
     config file; not part of the fingerprint, which covers the TOML document only."""
@@ -163,7 +178,7 @@ def load_config(path: Path | str = "kestrel.toml") -> Config:
 
 def parse_config(document: dict[str, Any]) -> Config:
     _expect_keys(
-        {k: v for k, v in document.items() if k != "fx"},
+        {k: v for k, v in document.items() if k not in ("fx", "indices")},
         {"account_currency", "costs", "backtest", "instruments", "universe", "risk"},
         "top level",
     )
@@ -262,6 +277,39 @@ def parse_config(document: dict[str, Any]) -> Config:
         risk=risk,
         document=document,
         fx=_fx(document["fx"]) if "fx" in document else None,
+        indices=_indices(document["indices"]) if "indices" in document else None,
+    )
+
+
+INSTRUMENT = re.compile(r"^[A-Z0-9]+_[A-Z]{3}$")
+
+
+def _indices(raw: Any) -> IndicesConfig:
+    if not isinstance(raw, dict):
+        raise ConfigError("[indices] must be a table")
+    _expect_keys(raw, {"holdout_start", "instruments", "account_currency"}, "[indices]")
+    holdout = raw["holdout_start"]
+    if isinstance(holdout, datetime) or not isinstance(holdout, date):
+        raise ConfigError(
+            f"[indices] holdout_start must be a TOML date like 2025-01-01, got {holdout!r}"
+        )
+    names = raw["instruments"]
+    if (
+        not isinstance(names, list)
+        or not names
+        or not all(isinstance(x, str) and INSTRUMENT.match(x) for x in names)
+        or len(set(names)) != len(names)
+    ):
+        raise ConfigError(
+            f"[indices] instruments must be distinct OANDA names like NAS100_USD, got {names!r}"
+        )
+    currency = raw["account_currency"]
+    if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha():
+        raise ConfigError(f"[indices] account_currency must be a currency code, got {currency!r}")
+    return IndicesConfig(
+        datetime(holdout.year, holdout.month, holdout.day, tzinfo=UTC),
+        tuple(names),
+        currency.upper(),
     )
 
 

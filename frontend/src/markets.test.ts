@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Decision, FxRun, ResearchSummary, Validation } from "./api";
-import { cellText, classOf, fxRunRow, inMarket, marketGrid, marketNotice, poolBar, poolLine } from "./markets";
+import { LABEL, MARKETS, POOL, cellText, classOf, fxRunRow, inMarket, marketGrid, marketNotice, poolBar, poolLine } from "./markets";
 
 const decision = (strategy: string, d: Decision["decision"], asset_class?: string): Decision => ({
   strategy,
@@ -42,6 +42,12 @@ describe("markets", () => {
     expect(classOf({})).toBe("crypto");
     expect(inMarket({ asset_class: "forex" }, "crypto")).toBe(false);
     expect(inMarket({ asset_class: "forex" }, "all")).toBe(true);
+    expect(classOf({ asset_class: "indices" })).toBe("indices");
+    expect(inMarket({ asset_class: "indices" }, "forex")).toBe(false);
+    expect(inMarket({ asset_class: "indices" }, "indices")).toBe(true);
+    expect(POOL.indices).toBe("indices");
+    expect(LABEL.indices).toBe("Index CFDs");
+    expect(MARKETS.find((m) => m.id === "indices")?.parked).toBeUndefined();
   });
 
   it("says when a page is crypto-only, and that futures is parked", () => {

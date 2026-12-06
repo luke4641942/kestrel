@@ -3202,7 +3202,8 @@ pre.report {
   border-radius: var(--radius-sm);
   font-size: 13px;
 }
-.chip.market-forex {
+.chip.market-forex,
+.chip.market-indices {
   border-style: dashed;
 }
 .market-grid td,

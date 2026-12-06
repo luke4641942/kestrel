@@ -113,3 +113,13 @@ max_gross_leverage = 3
 # quoted them (the three yen pairs showed 0 both ways, taken as a practice-account quirk,
 # not free financing). Earlier years' markups are unknown; a note may test 2.5% beside it.
 financing_markup_pct = 1.0
+
+[indices]
+# Index CFDs (P7, Luke 2026-12-07): their own market, trial pool and holdout, fixed before
+# any index data was ingested (only four candles' timestamps were read, to confirm OANDA's
+# instruments and that their 5-minute history starts in 2005). Never move this date.
+holdout_start = 2025-01-01
+# The fixed universe, OANDA's names: Nasdaq 100, S&P 500, Dow, Russell 2000. Adding one
+# later is a note, never a rescue.
+instruments = ["NAS100_USD", "SPX500_USD", "US30_USD", "US2000_USD"]
+account_currency = "AUD"

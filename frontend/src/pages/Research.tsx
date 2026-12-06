@@ -8,7 +8,7 @@ import { byFamily, confirmationRuns, luckSeries, tally } from "../researchView";
 import { POOL_LABEL, keptLine, poolsFor, stages } from "../funnelView";
 import { DECISION, luckBar, poolsNote, studyTone } from "../summary";
 import { MarketBadge, useMarket } from "../market";
-import { ASSET_CLASSES, LABEL, MARKETS, cellText, classOf, inMarket, marketGrid, poolBar, poolLine } from "../markets";
+import { ASSET_CLASSES, LABEL, MARKETS, POOL, cellText, classOf, inMarket, marketGrid, poolBar, poolLine } from "../markets";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const sharpe = (x: number | null) => (x === null ? "–" : x.toFixed(2));
@@ -69,7 +69,7 @@ export function Research() {
             <>
               <Stat
                 label={`Trials logged, ${LABEL[market].toLowerCase()}`}
-                value={(validation.data?.pools?.[market === "forex" ? "forex" : "futures"] ?? 0).toLocaleString("en-AU")}
+                value={(validation.data?.pools?.[POOL[market]] ?? 0).toLocaleString("en-AU")}
                 note={validation.data ? `${validation.data.all_trials ?? validation.data.trials} across all pools` : undefined}
               />
               <Stat label="Luck bar" value={poolBar(validation.data, market)} note="annual Sharpe, its own pool" />

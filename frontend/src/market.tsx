@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { MARKETS, marketNotice, type Market } from "./markets";
+import { LABEL, MARKETS, marketNotice, type AssetClass, type Market } from "./markets";
 
 const KEY = "kestrel.market";
 
@@ -32,7 +32,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
 
 export const useMarket = () => useContext(MarketContext);
 
-/** The top bar's market picker: All, Crypto, Forex, Futures (parked, listed but marked). */
+/** The top bar's market picker: All, Crypto, Forex, Index CFDs, Futures (parked, listed but marked). */
 export function MarketSwitch() {
   const { market, setMarket } = useMarket();
   const parked = MARKETS.find((m) => m.id === market)?.parked;
@@ -68,6 +68,6 @@ export function MarketNotice({ route }: { route: string }) {
 export function MarketBadge({ cls }: { cls: string }) {
   const { market } = useMarket();
   if (market !== "all") return null;
-  const label = cls === "forex" ? "Forex" : cls === "futures" ? "Futures" : "Crypto";
+  const label = LABEL[cls as AssetClass] ?? "Crypto";
   return <span className={`chip market-${cls}`}>{label}</span>;
 }

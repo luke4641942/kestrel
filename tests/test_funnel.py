@@ -103,13 +103,13 @@ def test_what_was_kept_and_the_endpoint(tmp_path: Path) -> None:
     )  # fmt: skip
     assert kept([], tmp_path / "nothing").holdouts == 0
     f = funnel([run(1.0, 0.5, "2026-01-01")], [], ["pursue"], tmp_path)
-    assert [p.pool for p in f.pools] == ["main", "confirmation", "forex"]
+    assert [p.pool for p in f.pools] == ["main", "confirmation", "forex", "indices"]
     assert f.all_trials == 1
 
     client = TestClient(create_app(data_dir=tmp_path, research_dir=tmp_path / "research"))
     got = client.get("/api/funnel")
     assert got.status_code == 200, got.text
     body = got.json()
-    assert [p["pool"] for p in body["pools"]] == ["main", "confirmation", "forex"]
+    assert [p["pool"] for p in body["pools"]] == ["main", "confirmation", "forex", "indices"]
     assert body["kept"]["holdouts"] == 2
     assert body["kept"]["paper_accounts"] == 1

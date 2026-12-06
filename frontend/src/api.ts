@@ -291,7 +291,7 @@ export interface FxRun {
 
 /** One trial pool through the funnel (GET /funnel; kestrel.validation.funnel). */
 export interface PoolFunnel {
-  pool: "main" | "confirmation" | "forex";
+  pool: "main" | "confirmation" | "forex" | "indices";
   trials: number;
   /** Sharpe above zero after costs. */
   positive: number;

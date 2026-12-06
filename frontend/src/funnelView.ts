@@ -15,6 +15,7 @@ export const POOL_LABEL: Record<PoolFunnel["pool"], string> = {
   main: "Crypto",
   confirmation: "Crypto, confirmation runs",
   forex: "Forex",
+  indices: "Index CFDs",
 };
 
 const n = (x: number) => x.toLocaleString("en-AU");
@@ -62,7 +63,15 @@ export function stages(p: PoolFunnel): Stage[] {
 /** The pools a market shows: crypto has its main and confirmation pools. */
 export function poolsFor(f: Funnel, market: Market): PoolFunnel[] {
   const wanted: PoolFunnel["pool"][] =
-    market === "all" ? ["main", "confirmation", "forex"] : market === "crypto" ? ["main", "confirmation"] : market === "forex" ? ["forex"] : [];
+    market === "all"
+      ? ["main", "confirmation", "forex", "indices"]
+      : market === "crypto"
+        ? ["main", "confirmation"]
+        : market === "forex"
+          ? ["forex"]
+          : market === "indices"
+            ? ["indices"]
+            : [];
   return f.pools.filter((p) => wanted.includes(p.pool));
 }
 
