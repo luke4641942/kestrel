@@ -2,12 +2,22 @@
 
 from __future__ import annotations
 
+import math
 from datetime import UTC, date, datetime, time, timedelta
 
 import polars as pl
 import pytest
 
-from kestrel.backtest.intraday import NEW_YORK, Session, Sizing, run_intraday
+from kestrel.backtest.intraday import (
+    NEW_YORK,
+    IntradayResult,
+    Session,
+    Sizing,
+    Trade,
+    metrics,
+    random_directions,
+    run_intraday,
+)
 
 SPREAD = 1.0
 Q = tuple[float, float, float, float]
@@ -166,3 +176,53 @@ def test_bad_inputs_are_refused() -> None:
 def test_the_session_defaults_are_the_notes() -> None:
     s = Session()
     assert (s.entry_from, s.entry_to, s.flat_at) == (time(9, 40), time(15, 0), time(15, 55))
+
+
+# ---------- metrics and the random-direction control ----------
+
+
+def made(rs: list[float], equity: list[tuple[date, float]]) -> IntradayResult:
+    t0 = datetime(2010, 1, 15, 15, tzinfo=UTC)
+    trades = [Trade(1, t0, 100.0, t0, 100.0 + 10 * r, "close", 1.0, 10.0, 10 * r, 0.0)
+              for r in rs]  # fmt: skip
+    eq = pl.DataFrame({"day": [d for d, _ in equity], "equity": [e for _, e in equity]},
+                      schema={"day": pl.Date, "equity": pl.Float64})  # fmt: skip
+    return IntradayResult("X", 1_000.0, trades, eq)
+
+
+def test_the_metrics_by_hand() -> None:
+    rs = [-1.0, -1.0, -1.0, 2.0, -0.5, 5.0, -1.0, 0.5]
+    d = date(2010, 1, 4)
+    equity = [(d, 1_000.0), (d + timedelta(days=1), 1_100.0), (d + timedelta(days=4), 990.0),
+              (d + timedelta(days=10), 1_050.0), (d + timedelta(days=12), 1_200.0)]  # fmt: skip
+    m = metrics(made(rs, equity))
+    assert m.trades == 8
+    assert m.total_r == pytest.approx(3.0)
+    assert m.win_rate == pytest.approx(3 / 8)
+    assert m.median_r == pytest.approx(-0.75)
+    assert m.profit_factor == pytest.approx(75 / 45)
+    assert m.r_without_best_5pct == pytest.approx(-2.0)  # one trade (5% of 8, rounded up)
+    assert m.longest_losing_streak == 3
+    assert m.longest_without_high_days == 10  # the high on day 1, the next on day 12
+    assert m.max_drawdown == pytest.approx(990 / 1_100 - 1)
+    assert m.final_equity == 1_200.0
+    assert math.isfinite(m.sharpe)
+
+
+def test_metrics_carry_equity_over_calendar_days() -> None:
+    d = date(2010, 1, 4)
+    flat = metrics(made([], [(d, 1_000.0), (d + timedelta(days=6), 1_000.0)]))
+    assert math.isnan(flat.sharpe)  # no movement: no Sharpe
+    assert flat.trades == 0
+    assert flat.profit_factor == math.inf
+
+
+def test_random_directions_keep_the_signal_bars_and_follow_the_seed() -> None:
+    bars = frame(day_bars(DAY))
+    s = signals(bars, {time(9, 40): 1, time(10, 0): -1, time(11, 0): 1})
+    a, b = random_directions(s, 1), random_directions(s, 1)
+    assert a["direction"].to_list() == b["direction"].to_list()
+    assert [x != 0 for x in a["direction"]] == [x != 0 for x in s["direction"]]
+    assert a["stop"].to_list() == s["stop"].to_list()
+    flips = {tuple(random_directions(s, k)["direction"].to_list()) for k in range(20)}
+    assert len(flips) > 1

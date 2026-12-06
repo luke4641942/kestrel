@@ -226,3 +226,98 @@ def run_intraday(
         schema={"day": pl.Date, "equity": pl.Float64},
     )
     return IntradayResult(instrument, sizing.initial_equity, trades, frame, counts)
+
+
+# ---------- metrics ----------
+
+
+@dataclass(frozen=True)
+class IntradayMetrics:
+    trades: int
+    total_r: float
+    win_rate: float
+    median_r: float
+    profit_factor: float
+    """Gross profit over gross loss, after the spread (inf with no losses)."""
+    r_without_best_5pct: float
+    """Total R with the best 5% of trades (rounded up) taken out."""
+    longest_losing_streak: int
+    longest_without_high_days: int
+    """Calendar days of the longest stretch without a new equity high."""
+    max_drawdown: float
+    sharpe: float
+    """Daily returns on calendar days (equity carried over weekends), annualised by 365."""
+    final_equity: float
+
+
+def metrics(result: IntradayResult) -> IntradayMetrics:
+    rs = [t.r for t in result.trades]
+    n = len(rs)
+    wins = sum(t.pnl for t in result.trades if t.pnl > 0)
+    losses = -sum(t.pnl for t in result.trades if t.pnl < 0)
+    best = sorted(rs, reverse=True)[: math.ceil(0.05 * n)] if n else []
+    streak = longest = 0
+    for r in rs:
+        streak = streak + 1 if r < 0 else 0
+        longest = max(longest, streak)
+    daily = _calendar(result)
+    peak, peak_day, worst, under = -math.inf, None, 0.0, 0
+    for day, eq in daily:
+        if eq > peak:
+            peak, peak_day = eq, day
+        else:
+            assert peak_day is not None
+            under = max(under, (day - peak_day).days)
+            worst = min(worst, eq / peak - 1)
+    returns = [b / a - 1 for (_, a), (_, b) in pairwise(daily)]
+    sharpe = math.nan
+    if len(returns) > 1:
+        mean = sum(returns) / len(returns)
+        sd = math.sqrt(sum((x - mean) ** 2 for x in returns) / (len(returns) - 1))
+        sharpe = mean / sd * math.sqrt(365) if sd > 0 else math.nan
+    ordered = sorted(rs)
+    median = (
+        math.nan
+        if not n
+        else ordered[n // 2]
+        if n % 2
+        else (ordered[n // 2 - 1] + ordered[n // 2]) / 2
+    )
+    return IntradayMetrics(
+        trades=n,
+        total_r=sum(rs),
+        win_rate=sum(1 for r in rs if r > 0) / n if n else math.nan,
+        median_r=median,
+        profit_factor=wins / losses if losses > 0 else math.inf,
+        r_without_best_5pct=sum(rs) - sum(best),
+        longest_losing_streak=longest,
+        longest_without_high_days=under,
+        max_drawdown=worst,
+        sharpe=sharpe,
+        final_equity=daily[-1][1] if daily else result.initial_equity,
+    )
+
+
+def _calendar(result: IntradayResult) -> list[tuple[date, float]]:
+    """Equity on every calendar day from the first to the last, carried forward."""
+    rows = dict(zip(result.equity["day"].to_list(), result.equity["equity"].to_list(),
+                    strict=True))  # fmt: skip
+    if not rows:
+        return []
+    day, last = min(rows), max(rows)
+    out, eq = [], result.initial_equity
+    while day <= last:
+        eq = rows.get(day, eq)
+        out.append((day, eq))
+        day += timedelta(days=1)
+    return out
+
+
+def random_directions(signals: pl.DataFrame, seed: int) -> pl.DataFrame:
+    """The same signal bars with each direction replaced by a coin flip (the random-direction
+    control): stops and trailing distances unchanged."""
+    import random
+
+    rnd = random.Random(seed)
+    flipped = [(rnd.choice((1, -1)) if d else 0) for d in signals["direction"].to_list()]
+    return signals.with_columns(pl.Series("direction", flipped, dtype=pl.Int8))
