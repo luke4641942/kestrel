@@ -98,3 +98,11 @@ def test_the_entry_bar_states_the_revival_rule_and_findings_hold_the_family_reco
     findings = (REPO / "research" / "findings.md").read_text()
     assert "## Rejected families" in findings
     assert "Rejected families" in (REPO / "docs" / "rules.md").read_text()
+
+
+def test_the_entry_bar_asks_for_a_published_backtest_to_be_reproduced_first() -> None:
+    line = next(x for x in rules.ENTRY_BAR if "backtest on data we hold" in x)
+    assert "reproduce its headline number" in line
+    assert "after it was published" in line
+    assert "count as trials" in line
+    assert "Published backtests" in (REPO / "docs" / "rules.md").read_text()

@@ -187,6 +187,16 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   not a chart pattern), outside evidence (published or out-of-sample elsewhere), and how
   many runs it will use; if it is in a rejected family, the revival rule below. More
   history (2017+) is preferred to more ideas.
+- **Published backtests (Luke, 2026-12-06).** When a note's outside evidence is a backtest
+  on data we hold, before our own run it reproduces the published headline number on the
+  paper's own period and market (pre-holdout data only; where the paper's period runs into
+  the holdout, it stops at the holdout and says so). A mismatch is found and explained before
+  our result, never after it. The note also reports the years after the paper was published
+  apart from the rest: published edges shrink once known (McLean and Pontiff, 2016: about a
+  quarter lower out of sample, about half lower after publication), so the post-publication
+  years are the honest out-of-sample test of the paper. Both are information only, never a
+  pass test and never a reason to change a setting; both runs are declared in the note's run
+  count and are trials in the market's pool.
 - **Rejected families (Luke, 2026-11-26).** A family is rejected by the record of how its
   members failed, not by its name: research/findings.md ("Rejected families") lists each,
   its notes and trials, and each member's failure mode:
