@@ -1638,6 +1638,33 @@ from 2026-11-16) is the test that's left.
     reject this note and the strategy note: both rejected and the strategy dropped (Luke,
     2026-12-05).
 
+70. **A network ensemble's doubt says nothing about trend-vol-target's weeks: KILL, wrong
+    sign (2026-12-06, note does-a-network-ensemble-s-doubt-flag-trend-vol, `kestrel
+    doubt-study`; a study, not a trial; Luke's pick after a reading note advised against).**
+    Five numpy networks (4 price inputs, 8 tanh units, seeds 0-4), refit monthly on the 730
+    days before, rows only once their week had ended; doubt is their spread, ranked against
+    the coin's own earlier doubt. Days trend-vol-target held BTC, ETH or SOL (default
+    settings), 2019-12 to 2025-10 (SOL from 2022-12): 4,181 days in 69 months.
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. High-doubt weeks worse, interval below zero | +0.62% a week [-0.78%, +1.96%] | **Fail** |
+    | 2. Worse on 2 of 3 coins | BTC +1.36%, ETH +0.11%, SOL +0.09%: none | **Fail** |
+    | 3. Worse in both halves | -0.10% then +1.25% | **Fail** |
+    | 4. Beyond volatility, doubt t <= -2 | coefficient -0.0001, t -0.00 (vol t -0.15) | **Fail** |
+
+    By the note's rule this is a KILL, and not a weak one: the gap points the other way on
+    every coin. Information lines say why: the doubt didn't track the ensemble's own errors
+    (correlation of doubt with the mean forecast's absolute error +0.025), and the mean
+    forecast had no skill (correlation with the outcome -0.016). An ensemble whose members
+    disagree at random about a forecast that is itself noise can't flag anything; this is
+    the reading note's main risk (a few thousand daily rows, far below the millions where
+    published results come from), now measured. The power stated in the note (about 2% a
+    week) was met: the interval's half-width is 1.4%. Code: walk-forward with no lookahead
+    (tested on truncated history), ranks from earlier days only. Result in
+    data/studies/ensemble-doubt.json. The note's rule says reject it; the status waits for
+    Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1772,6 +1799,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Study: month-end hedge flow into the London 4pm fix (Melvin-Prins) | 7 USD pairs, 189 month-ends 2007-04 to 2022-12, hourly | Fix-hour slope after 2015 -0.0121 (t -2.06); net +3.7 bps a trade [+0.2, +7.0] over 648 trades; passes all 6 tests, thinly | PROCEED (findings 67); note closed as validated, a finding not a strategy (Luke) |
 | Month-end fix flow as an A$500 account (3/7 of equity a trade, one hour) | 7 USD pairs, 2007-04 to 2022-12 | Sharpe 0.53 vs 0.03 for the month-end dollar short; +10.7%, drawdown -5.6%; 7 of 7 two-year windows; deflated 71% | FAIL (findings 68), luck only; watch, then rejected and dropped after findings 69 (Luke) |
 | Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); rejected, dropped (Luke) |
+| Study: a network ensemble's doubt and trend-vol-target's weeks (deep ensemble, numpy) | BTC, ETH, SOL 1d, days the rule held the coin, 2019-12 to 2025-10 | High-doubt weeks +0.62% [-0.78%, +1.96%] (wrong sign, all 3 coins); doubt t -0.00 beyond volatility; doubt vs own error +0.025, forecast skill -0.016 | KILL (findings 70); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
