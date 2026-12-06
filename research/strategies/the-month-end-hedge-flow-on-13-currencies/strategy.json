@@ -1,0 +1,28 @@
+{
+  "slug": "the-month-end-hedge-flow-on-13-currencies",
+  "name": "The month-end hedge flow on 13 currencies",
+  "created_at": "2026-12-05T11:31:39.846036+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-05T11:31:39.846036+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-05T11:34:43.420901+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-05T11:39:55.907478+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-05T11:45:22.030327+00:00",
+      "reason": "FAIL by its frozen rule (Luke, 2026-12-05): on the 6 new currencies alone the fix-hour slope was -0.0006 (t -0.23) and net -6.7 bps a trade; the 13-currency account Sharpe -0.27, deflated 0%, 6 of 13 currencies positive; findings 69. The one revival of 'too weak to tell' is spent."
+    }
+  ]
+}

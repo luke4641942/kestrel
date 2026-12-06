@@ -1,0 +1,28 @@
+{
+  "slug": "trading-the-month-end-hedge-flow-into-the-4pm",
+  "name": "Trading the month-end hedge flow into the 4pm fix",
+  "created_at": "2026-12-05T11:14:09.638647+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-05T11:14:09.638647+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-05T11:21:21.483485+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-05T11:25:27.630627+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-05T11:45:22.031970+00:00",
+      "reason": "FAIL by its frozen rule (Luke, 2026-12-05): Sharpe 0.53 against 0.03 for its dollar-drift control but deflated Sharpe 71% (95% needed), findings 68; its revival on 13 currencies found no flow on unseen currencies (findings 69). Dropped."
+    }
+  ]
+}
