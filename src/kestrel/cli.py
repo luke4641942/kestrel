@@ -3289,6 +3289,10 @@ def ingest_external(data_dir: DataDir = Path("data")) -> None:
 @app.command("ingest-indices")
 def ingest_indices(
     data_dir: DataDir = Path("data"),
+    instrument: Annotated[
+        list[str] | None,
+        typer.Option("--instrument", help="Only these (repeatable); the default is all four."),
+    ] = None,
     config: Annotated[
         Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
     ] = Path("kestrel.toml"),
@@ -3309,7 +3313,12 @@ def ingest_indices(
         raise typer.Exit(code=1) from None
     failed = False
     with httpx.Client(timeout=60) as http:
-        for name in ix.instruments:
+        wanted = instrument or list(ix.instruments)
+        unknown = [n for n in wanted if n not in ix.instruments]
+        if unknown:
+            typer.echo(f"not in the fixed universe: {', '.join(unknown)}", err=True)
+            raise typer.Exit(code=1)
+        for name in wanted:
             try:
                 frame = index_cfd.fetch(name, http, auth, ix.holdout_start)
                 saved = index_cfd.save(frame, data_dir, name, ix.holdout_start)

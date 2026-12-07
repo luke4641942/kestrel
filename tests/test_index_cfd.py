@@ -45,6 +45,34 @@ def test_the_fetch_pages_through_and_stops_before_the_holdout(tmp_path: Path) ->
     assert index_cfd.load(tmp_path, "NAS100_USD", HOLDOUT).height == 12_000
 
 
+def test_a_server_error_is_retried_and_a_client_error_is_not() -> None:
+    start = HOLDOUT - timedelta(minutes=15)
+    times = [start + timedelta(minutes=5 * k) for k in range(3)]
+    replies = iter([504, 502, 200])
+    waits: list[float] = []
+
+    honest = server(times, [])
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        code = next(replies, 200)
+        if code != 200:
+            return httpx.Response(code, text="gateway timeout")
+        return honest.get(str(request.url))
+
+    got = index_cfd.fetch("NAS100_USD", httpx.Client(transport=httpx.MockTransport(flaky)),
+                          "token", HOLDOUT, start=start, sleep=waits.append)  # fmt: skip
+    assert got.height == 3
+    assert waits == [2.0, 4.0]
+
+    def denied(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="bad token")
+
+    with pytest.raises(fx.FxError, match="HTTP 401"):
+        index_cfd.fetch("NAS100_USD", httpx.Client(transport=httpx.MockTransport(denied)),
+                        "token", HOLDOUT, start=start, sleep=waits.append)  # fmt: skip
+    assert waits == [2.0, 4.0]
+
+
 def frame_at(times: list[datetime]) -> pl.DataFrame:
     return fx.parse([candle(t) for t in times])
 

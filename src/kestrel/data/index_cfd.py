@@ -19,6 +19,8 @@ Stored as ``<data>/indices/oanda/<INSTRUMENT>-5m.parquet``, replaced atomically.
 
 from __future__ import annotations
 
+import time as clock
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
@@ -37,6 +39,9 @@ SESSION_OPEN = time(9, 30)
 SESSION_CLOSE = time(16, 0)
 SESSION_CANDLES = 78
 """5-minute candles from 09:30 to 16:00 New York."""
+RETRIES = 5
+"""A server error (HTTP 5xx, e.g. a 504 gateway timeout) is retried this many times, waiting
+2, 4, 8, 16 and 32 seconds; any other error fails at once."""
 
 
 def fetch(
@@ -46,22 +51,27 @@ def fetch(
     stop: datetime,
     start: datetime = FIRST,
     base: str = fx.PRACTICE,
+    sleep: Callable[[float], None] = clock.sleep,
 ) -> pl.DataFrame:
     """Every complete 5-minute candle from ``start`` up to (not including) ``stop``."""
     frames: list[pl.DataFrame] = []
     since, first = start, True
     while since < stop:
-        r = http.get(
-            f"{base}/v3/instruments/{instrument}/candles",
-            params={
-                "price": "MBA",
-                "granularity": "M5",
-                "from": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "count": fx.PAGE,
-                "includeFirst": "true" if first else "false",
-            },
-            headers={"Authorization": f"Bearer {auth}"},
-        )
+        for attempt in range(RETRIES + 1):
+            r = http.get(
+                f"{base}/v3/instruments/{instrument}/candles",
+                params={
+                    "price": "MBA",
+                    "granularity": "M5",
+                    "from": since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "count": fx.PAGE,
+                    "includeFirst": "true" if first else "false",
+                },
+                headers={"Authorization": f"Bearer {auth}"},
+            )
+            if r.status_code < 500 or attempt == RETRIES:
+                break
+            sleep(2.0 ** (attempt + 1))
         if r.status_code != 200:
             # The body names the problem; the request (and its token) is never echoed.
             raise fx.FxError(f"OANDA {instrument}: HTTP {r.status_code}: {r.text[:200]}")
