@@ -1,0 +1,18 @@
+{
+  "slug": "a-forward-record-of-the-nasdaq-intraday-rule",
+  "name": "A forward record of the Nasdaq intraday rule",
+  "created_at": "2026-12-07T02:24:17.429970+00:00",
+  "status": "specified",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-07T02:24:17.429970+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-07T02:24:49.190962+00:00",
+      "reason": "v1 frozen"
+    }
+  ]
+}
