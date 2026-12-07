@@ -1791,6 +1791,30 @@ from 2026-11-16) is the test that's left.
     ends); before the study read it, the copy was deleted and the file downloaded again as
     bytes (same SHA-256 as recorded, 2f644d5e). REFUTED; the note rejected (Luke, 2026-12-07).
 
+75. **The low-gamma-rank pattern does not hold on 2020-2024: REFUTED (2026-12-07, note
+    low-dealer-gamma-and-the-nasdaq-rule-2020-2024, `kestrel ix-study gamma-rank`; 1 look,
+    index pool 14 trials, 990 across all pools).** Findings 74's lead, written down after it
+    was seen, then checked on trades it had not touched: findings 71's 834 Nasdaq trades,
+    2020-2024 (all labelled, none left out), split by the previous trading day's gex ranked
+    against its previous 252 trading days. The prediction was that the bottom third earns
+    more a trade than the rest:
+
+    | Rank third | Trades | Mean R | Total R |
+    |---|---|---|---|
+    | Low (the prediction) | 251 | +0.100R (PF 1.20) | +25.1R |
+    | Middle | 249 | +0.409R | +101.7R |
+    | High | 334 | +0.133R | +44.4R |
+
+    Low against the rest: -0.151R a trade (95% from months resampled: -0.372 to +0.077), so
+    REFUTED. On 2011-2019 the order was low, middle, high; on 2020-2024 the low third is the
+    worst. Information: gex was negative on 13.9% of 2020-2024 days (7.1% before), and 117
+    of the 251 low-rank trades fell on negative days (mean -0.089R), so in this period the
+    bottom third is largely the short-gamma days findings 74 already found bad. The middle
+    third's +0.409R is a pattern seen after the test, on the last research data this rule
+    has; it is not a lead, since there is no unseen pre-holdout data left to check it on.
+    The gamma rank does not explain where the Nasdaq rule earns; findings 74 and this close
+    dealer gamma as an explanation for it. REFUTED; the note's status waits for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1930,6 +1954,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | The same rule on BTC and ETH, 5-minute and hourly (Binance spot, New York session) | BTC, ETH 2020-01 to 2025-10; long only and both sides | 5m eaten by costs (0.25-0.31R a trade); none beats holding at the same exposure; ETH 1h long +27.6R, PF 2.02, Sharpe 1.06 vs 1.12 (best of 8); test 9's control flawed (borrows the rule's days); ETH 1h direction beats 193 of 200 random sides | FAIL, all 8 (findings 72); rejected |
 | Follow-ups: ETH hourly long-only on its unseen 2017-19; SOL hourly long-only | ETH 2017-09 to 2019-12; SOL 2020-09 to 2025-10 | ETH -5.0R over 35 trades (Sharpe -1.12); SOL +0.8R over 97 (0.05 vs holding 1.19); random entries on random days lose (median -3.6R, -5.5R) | FAIL, do not confirm (findings 73); both rejected |
 | Dealer gamma and the Nasdaq rule: findings 71's trades split by the previous day's S&P 500 GEX sign (study) | NAS100, SPX500, US30, US2000, 2011-05 to 2019-12 | Short-gamma days: NAS100 -0.247R a trade vs +0.146R otherwise (difference -0.393R, 95% -0.606 to -0.158); every index the same way | REFUTED, the wrong way round (findings 74); rejected |
+| Low dealer gamma by rank: findings 71's 2020-24 Nasdaq trades split by the gex's one-year rank (study) | NAS100, 2020-01 to 2024-12 | Bottom third +0.100R a trade vs +0.251R for the rest (difference -0.151R, 95% -0.372 to +0.077); the middle third best (+0.409R) | REFUTED (findings 75) |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |

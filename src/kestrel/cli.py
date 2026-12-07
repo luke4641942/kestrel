@@ -3389,21 +3389,25 @@ def ingest_gex(data_dir: DataDir = Path("data")) -> None:
 
 @app.command("ix-study")
 def ix_study(
-    study: Annotated[str, typer.Argument(help="gamma: the dealer-gamma study.")],
+    study: Annotated[
+        str, typer.Argument(help="gamma: the dealer-gamma study; gamma-rank: its 2020-24 check.")
+    ],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
 ) -> None:
     """Index CFD studies from a frozen note. ``gamma``: findings 71's saved trades split by
     the previous day's S&P 500 dealer gamma (note dealer-gamma-and-the-nasdaq-intraday-rule);
-    4 looks, trials in the index pool."""
+    4 looks, trials in the index pool. ``gamma-rank``: the 2020-2024 Nasdaq trades split by
+    the gex's one-year rank (note low-dealer-gamma-and-the-nasdaq-rule-2020-2024); 1 look."""
     from kestrel.data.gex import GexError
-    from kestrel.studies import dealer_gamma
+    from kestrel.studies import dealer_gamma, gamma_rank
 
-    if study != "gamma":
-        typer.echo(f"no index study {study!r}; one of: gamma", err=True)
+    runners = {"gamma": dealer_gamma.run_study, "gamma-rank": gamma_rank.run_study}
+    if study not in runners:
+        typer.echo(f"no index study {study!r}; one of: {', '.join(runners)}", err=True)
         raise typer.Exit(code=1)
     try:
-        _, report = dealer_gamma.run_study(ResearchStore(research_dir), data_dir)
+        _, report = runners[study](ResearchStore(research_dir), data_dir)
     except (ValueError, GexError, OSError) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from None

@@ -40,6 +40,7 @@ class Study:
         "confirmation",
         "short-study",
         "dealer-gamma",
+        "gamma-rank",
     ]
     strategy: str
     symbol: str

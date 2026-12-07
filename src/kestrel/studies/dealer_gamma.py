@@ -81,14 +81,15 @@ class Labelled:
     left_out: int
 
 
-def label(trades: pl.DataFrame, gex: pl.DataFrame) -> Labelled:
+def label(trades: pl.DataFrame, gex: pl.DataFrame, first: date = FIRST,
+          last: date = LAST) -> Labelled:  # fmt: skip
     by_day = dict(zip(gex["date"].to_list(), gex["gex"].to_list(), strict=True))
     rank = ranks(gex)
     rows, left_out = [], 0
     for entry, exit_, r in zip(trades["entry_time"].to_list(), trades["exit_time"].to_list(),
                                trades["r"].to_list(), strict=True):  # fmt: skip
         d = entry.astimezone(NEW_YORK).date()
-        if not FIRST <= d <= LAST:
+        if not first <= d <= last:
             continue
         before = previous_trading_day(d)
         if before not in by_day:
@@ -130,13 +131,13 @@ def bootstrap(t: pl.DataFrame, low: pl.Series, resamples: int = RESAMPLES,
     return float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
 
 
-def daily_sharpe(t: pl.DataFrame) -> float | None:
+def daily_sharpe(t: pl.DataFrame, first: date = FIRST, last: date = LAST) -> float | None:
     """Annual Sharpe of the trades' R summed by exit day, over every calendar day."""
     by_day: dict[date, float] = {}
     for d, r in zip(t["exit_day"].to_list(), t["r"].to_list(), strict=True):
         by_day[d] = by_day.get(d, 0.0) + r
-    days = (LAST - FIRST).days + 1
-    series = np.array([by_day.get(FIRST + timedelta(days=k), 0.0) for k in range(days)])
+    days = (last - first).days + 1
+    series = np.array([by_day.get(first + timedelta(days=k), 0.0) for k in range(days)])
     sd = series.std(ddof=1)
     return float(series.mean() / sd * math.sqrt(365)) if sd > 0 else None
 
@@ -167,7 +168,8 @@ def profit_factor(rs: list[float]) -> float:
     return wins / losses if losses > 0 else math.inf
 
 
-def split(instrument: str, lab: Labelled, by_rank: bool) -> Split:
+def split(instrument: str, lab: Labelled, by_rank: bool, first: date = FIRST,
+          last: date = LAST) -> Split:  # fmt: skip
     t = lab.trades
     low = low_mask(t, by_rank)
     if by_rank:  # the rest, among ranked trades only
@@ -195,7 +197,7 @@ def split(instrument: str, lab: Labelled, by_rank: bool) -> Split:
         thirds=[(n, c, float(m)) for n, c, m in thirds],  # type: ignore[arg-type]
         left_out=lab.left_out,
         unranked=lab.trades.height - ranked.height,
-        low_sharpe=daily_sharpe(lo) if lo.height else None,
+        low_sharpe=daily_sharpe(lo, first, last) if lo.height else None,
     )
 
 
@@ -227,9 +229,9 @@ def run_study(store: ResearchStore, data_dir: Path | str) -> tuple[list[Split], 
         raise ValueError(f"{NOTE} v{version} has run: the same trials")
     gex, meta = gex_data.load(data_dir)
     gex = gex.filter(pl.col("date") <= LAST)
-    nas = label(_trades(data_dir, RUNS["NAS100_USD"]), gex)
+    nas = label(_trades(data_dir, RUNS["NAS100_USD"]), gex, FIRST, LAST)
     by_rank = int((nas.trades["gex"] < 0).sum()) < MIN_LOW
-    splits = [split(i, label(_trades(data_dir, run_id), gex), by_rank)
+    splits = [split(i, label(_trades(data_dir, run_id), gex, FIRST, LAST), by_rank, FIRST, LAST)
               for i, run_id in RUNS.items()]  # fmt: skip
     days = gex.filter(pl.col("date") >= previous_trading_day(FIRST))
     negative_share = int((days["gex"] < 0).sum()) / max(days.height, 1)
