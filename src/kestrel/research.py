@@ -382,6 +382,7 @@ STUDIES = {
     # Low dealer gamma by its one-year rank (Luke, 2026-12-07; the pattern findings 74 saw
     # after its test), checked on the Nasdaq rule's 2020-2024 trades. Drafted before its code.
     "study:gamma-rank": "kestrel ix-study gamma-rank",
+    "study:nasdaq-forward": "kestrel ix-study forward",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
     "study:beta-continuation": "kestrel direction-study beta-continuation",
     "study:min-orders": "kestrel min-order-study",
