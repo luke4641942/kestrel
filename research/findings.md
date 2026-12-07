@@ -1764,6 +1764,34 @@ from 2026-11-16) is the test that's left.
     *failed out of sample* (ETH hourly) and *edge eaten by costs* (5 minutes). The notes'
     rule says FAIL; their status waits for Luke.
 
+74. **Dealer gamma does not explain the Nasdaq rule: REFUTED, the wrong way round
+    (2026-12-07, note dealer-gamma-and-the-nasdaq-intraday-rule, `kestrel ix-study gamma`; 4
+    looks, index pool 13 trials).** Findings 71's saved trades, 2011-05 to 2019-12, split by
+    the previous trading day's S&P 500 dealer gamma (SqueezeMetrics' GEX, downloaded after the
+    note froze; negative on 7.1% of days, so the sign split held without the fallback). The
+    prediction was that short-gamma days (dealers hedging with the move) carry the rule:
+
+    | Index | Short-gamma days: trades, mean R | Other days | Difference [95%, months resampled] |
+    |---|---|---|---|
+    | NAS100 | 102, -0.247R (PF 0.61) | 1,300, +0.146R | **-0.393R** [-0.606, -0.158] |
+    | SPX500 | 98, -0.353R | 1,226, -0.007R | -0.346R [-0.549, -0.142] |
+    | US30 | 89, -0.147R | 1,212, +0.062R | -0.210R [-0.431, -0.008] |
+    | US2000 | 111, -0.321R | 1,337, +0.036R | -0.358R [-0.563, -0.137] |
+
+    On every index the rule loses on short-gamma days, significantly; both side predictions fail
+    too (the S&P 500 is not positive there; the Russell's gap is no smaller). Negative GEX is
+    rare and clusters in selloffs (2011, 2015, 2018), where the rule's breakouts reverse rather
+    than run. By the gex's rank against its previous year (information), the lowest third
+    is the best third on the Nasdaq, S&P 500 and Dow (+0.19R, +0.15R, +0.17R a trade), so
+    the relation is not a simple line: low but positive gamma is good, negative is bad. That
+    pattern was seen after the test and is a lead for a note at most, never a finding. The
+    gamma story for why the Nasdaq works and the S&P 500 doesn't is closed; the S&P 500 is
+    flat on ordinary days (-0.007R), so its loss is not a gamma effect. Process: the first
+    download was stored as text and its checksum failed on reading (the file has CRLF line
+    ends); before the study read it, the copy was deleted and the file downloaded again as
+    bytes (same SHA-256 as recorded, 2f644d5e). The note's rule says REFUTED; the status waits
+    for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1902,6 +1930,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Intraday trend rule on index CFDs (a viewer's, 5-minute) | NAS100 2007-2019 (unseen); 2020-24 reproduced | +252.7R, PF 1.26, Sharpe 0.93 vs always-long 0.47; 11 of 12 windows; beats 200 of 200 random directions; deflated 74%, drawdown -51.4%. Dow +150R, Russell +57R, S&P 500 -27R | FAIL 2 of 9 (findings 71); awaiting Luke |
 | The same rule on BTC and ETH, 5-minute and hourly (Binance spot, New York session) | BTC, ETH 2020-01 to 2025-10; long only and both sides | 5m eaten by costs (0.25-0.31R a trade); none beats holding at the same exposure; ETH 1h long +27.6R, PF 2.02, Sharpe 1.06 vs 1.12 (best of 8); test 9's control flawed (borrows the rule's days); ETH 1h direction beats 193 of 200 random sides | FAIL, all 8 (findings 72); awaiting Luke |
 | Follow-ups: ETH hourly long-only on its unseen 2017-19; SOL hourly long-only | ETH 2017-09 to 2019-12; SOL 2020-09 to 2025-10 | ETH -5.0R over 35 trades (Sharpe -1.12); SOL +0.8R over 97 (0.05 vs holding 1.19); random entries on random days lose (median -3.6R, -5.5R) | FAIL, do not confirm (findings 73); awaiting Luke |
+| Dealer gamma and the Nasdaq rule: findings 71's trades split by the previous day's S&P 500 GEX sign (study) | NAS100, SPX500, US30, US2000, 2011-05 to 2019-12 | Short-gamma days: NAS100 -0.247R a trade vs +0.146R otherwise (difference -0.393R, 95% -0.606 to -0.158); every index the same way | REFUTED, the wrong way round (findings 74); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |

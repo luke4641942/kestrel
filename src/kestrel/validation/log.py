@@ -39,6 +39,7 @@ class Study:
         "random-timing",
         "confirmation",
         "short-study",
+        "dealer-gamma",
     ]
     strategy: str
     symbol: str
@@ -51,6 +52,9 @@ class Study:
     """What the report showed: per-setting results, folds, ratios."""
     confirmation: bool = False
     """A confirmation run of the exploration experiment: counted in its own trial pool."""
+    market: str | None = None
+    """The market whose pool its looks count in (kestrel.validation.deflated.pool_of):
+    ``"indices"`` or ``"forex"``; None is crypto's main pool."""
 
 
 class ValidationLog:

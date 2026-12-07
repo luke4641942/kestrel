@@ -3372,6 +3372,44 @@ def ci_backtest_cmd(
     typer.echo(report)
 
 
+@app.command("ingest-gex")
+def ingest_gex(data_dir: DataDir = Path("data")) -> None:
+    """Download SqueezeMetrics' daily S&P 500 dealer gamma file once (kestrel.data.gex), for
+    the dealer-gamma study; stored with its SHA-256, never replaced. Personal research only."""
+    from kestrel.data import gex
+
+    try:
+        with httpx.Client(timeout=60, follow_redirects=True) as http:
+            meta = gex.save(gex.fetch(http), data_dir)
+    except (httpx.HTTPError, gex.GexError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(f"{meta['rows']} days, {meta['first']} to {meta['last']}, sha256 {meta['sha256']}")
+
+
+@app.command("ix-study")
+def ix_study(
+    study: Annotated[str, typer.Argument(help="gamma: the dealer-gamma study.")],
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+) -> None:
+    """Index CFD studies from a frozen note. ``gamma``: findings 71's saved trades split by
+    the previous day's S&P 500 dealer gamma (note dealer-gamma-and-the-nasdaq-intraday-rule);
+    4 looks, trials in the index pool."""
+    from kestrel.data.gex import GexError
+    from kestrel.studies import dealer_gamma
+
+    if study != "gamma":
+        typer.echo(f"no index study {study!r}; one of: gamma", err=True)
+        raise typer.Exit(code=1)
+    try:
+        _, report = dealer_gamma.run_study(ResearchStore(research_dir), data_dir)
+    except (ValueError, GexError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(report)
+
+
 @app.command("ingest-indices")
 def ingest_indices(
     data_dir: DataDir = Path("data"),
