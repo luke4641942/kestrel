@@ -1,0 +1,28 @@
+{
+  "slug": "the-nasdaq-intraday-trend-rule-on-btc-and-eth",
+  "name": "The Nasdaq intraday trend rule on BTC and ETH",
+  "created_at": "2026-12-07T00:59:51.597153+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-07T00:59:51.597153+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-07T01:02:08.275221+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-07T01:18:28.361660+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-07T02:06:35.512603+00:00",
+      "reason": "FAIL on all 8 runs (findings 72): 5-minute versions eaten by costs (0.25-0.31R a trade); no run beats holding the coin at the same exposure; deflated Sharpe 0% (crypto pool 968). Best run ETH hourly long-only +27.6R (Sharpe 1.06 vs 1.12), the best of 8. Test 9's same-day random control was flawed (it borrowed the rule's choice of days). Rejected by Luke, 2026-12-07."
+    }
+  ]
+}

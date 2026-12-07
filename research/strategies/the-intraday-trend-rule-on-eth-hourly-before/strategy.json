@@ -1,0 +1,28 @@
+{
+  "slug": "the-intraday-trend-rule-on-eth-hourly-before",
+  "name": "The intraday trend rule on ETH hourly before 2020",
+  "created_at": "2026-12-07T01:29:42.679582+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-07T01:29:42.679582+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-07T01:30:32.265334+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-07T01:35:03.112375+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-07T02:06:35.514400+00:00",
+      "reason": "FAIL, does not confirm (findings 73): ETH hourly long-only on its unseen 2017-09 to 2019-12 history made -5.0R over 35 trades (Sharpe -1.12 vs holding 0.04), every year negative. Failed out of sample. Rejected by Luke, 2026-12-07."
+    }
+  ]
+}

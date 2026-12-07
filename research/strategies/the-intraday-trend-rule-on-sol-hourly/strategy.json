@@ -1,0 +1,28 @@
+{
+  "slug": "the-intraday-trend-rule-on-sol-hourly",
+  "name": "The intraday trend rule on SOL hourly",
+  "created_at": "2026-12-07T01:29:42.681692+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-07T01:29:42.681692+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-07T01:30:27.963135+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-07T01:35:03.986974+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-07T02:06:35.515934+00:00",
+      "reason": "FAIL, does not confirm (findings 73): SOL hourly long-only 2020-09 to 2025-10 made +0.8R over 97 trades (Sharpe 0.05 vs holding 1.19). Rejected by Luke, 2026-12-07."
+    }
+  ]
+}

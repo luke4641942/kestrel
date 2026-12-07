@@ -29,6 +29,7 @@ def test_index_cfds_are_their_own_market_and_pool() -> None:
 
     assert asset_class("ix:intraday-trend") == "indices"
     assert asset_class("study:dealer-gamma") == "indices"  # by its command, kestrel ix-study
+    assert asset_class("study:gamma-rank") == "indices"
     assert pool_of({"market": "indices"}) == "indices"
     assert pool_of({"market": "forex"}) == "forex"
     assert "indices" in POOLS
