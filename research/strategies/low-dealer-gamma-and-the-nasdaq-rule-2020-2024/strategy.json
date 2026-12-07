@@ -1,0 +1,28 @@
+{
+  "slug": "low-dealer-gamma-and-the-nasdaq-rule-2020-2024",
+  "name": "Low dealer gamma and the Nasdaq rule, 2020-2024",
+  "created_at": "2026-12-07T02:07:09.841433+00:00",
+  "status": "rejected",
+  "history": [
+    {
+      "status": "idea",
+      "at": "2026-12-07T02:07:09.841433+00:00",
+      "reason": "Created"
+    },
+    {
+      "status": "specified",
+      "at": "2026-12-07T02:09:31.230008+00:00",
+      "reason": "v1 frozen"
+    },
+    {
+      "status": "backtested",
+      "at": "2026-12-07T02:12:50.975201+00:00",
+      "reason": "first run on v1"
+    },
+    {
+      "status": "rejected",
+      "at": "2026-12-07T02:21:47.649863+00:00",
+      "reason": "REFUTED (findings 75): on the Nasdaq rule's 2020-24 trades the bottom third of the 1-year GEX rank earned +0.100R a trade vs +0.251R for the rest, difference -0.151R [95% -0.372, +0.077]; the middle third was best. Rejected by Luke, 2026-12-07."
+    }
+  ]
+}
