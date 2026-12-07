@@ -41,6 +41,7 @@ class Study:
         "short-study",
         "dealer-gamma",
         "gamma-rank",
+        "forward-record",
     ]
     strategy: str
     symbol: str

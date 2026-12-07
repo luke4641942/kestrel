@@ -298,6 +298,14 @@ Never pipe check output through `tail` or similar inside an `&&` chain: it hides
   read 2020 to 2026-11 on all four with one intraday trend rule, so for any rule shaped
   like it those years are seen; 2005-2019 is unseen by them, and is where such a rule is
   judged.
+- **Forward records (Luke, 2026-12-07).** Sessions after a note's freeze, never read by
+  anyone before it, are a forward record, not a holdout: a frozen note may run its rule on
+  them without trading (no account, no orders). The holdout before the freeze stays as it
+  is, unspent; the note reads it only as indicator warm-up. The note fixes its checkpoints
+  by session count before any forward data exists, fetches and computes nothing before a
+  checkpoint, and stores its candles apart from the research store. First:
+  a-forward-record-of-the-nasdaq-intraday-rule (`kestrel ix-study forward`,
+  `kestrel.studies.nasdaq_forward`).
 - **Holdout starts 2025-11-01 00:00 UTC (fixed, pre-registered 2026-10-31).** All
   research, tuning and validation use data before it. The engine refuses holdout data
   without the CLI's explicit flag and logs every such run; the dashboard and API can never

@@ -3394,21 +3394,59 @@ def ix_study(
     ],
     research_dir: ResearchDir = Path("research"),
     data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
 ) -> None:
     """Index CFD studies from a frozen note. ``gamma``: findings 71's saved trades split by
     the previous day's S&P 500 dealer gamma (note dealer-gamma-and-the-nasdaq-intraday-rule);
     4 looks, trials in the index pool. ``gamma-rank``: the 2020-2024 Nasdaq trades split by
-    the gex's one-year rank (note low-dealer-gamma-and-the-nasdaq-rule-2020-2024); 1 look."""
+    the gex's one-year rank (note low-dealer-gamma-and-the-nasdaq-rule-2020-2024); 1 look.
+    ``forward``: the Nasdaq rule's forward record (note a-forward-record-of-the-nasdaq-
+    intraday-rule): records the collapse floor first, then does only what is due (the
+    collapse check at 252 sessions, the verdict at 756, one trial); before that it fetches
+    and computes nothing."""
     from kestrel.data.gex import GexError
     from kestrel.studies import dealer_gamma, gamma_rank
 
     runners = {"gamma": dealer_gamma.run_study, "gamma-rank": gamma_rank.run_study}
+    if study == "forward":
+        _forward_step(research_dir, data_dir, config)
+        return
     if study not in runners:
-        typer.echo(f"no index study {study!r}; one of: {', '.join(runners)}", err=True)
+        typer.echo(f"no index study {study!r}; one of: {', '.join(runners)}, forward", err=True)
         raise typer.Exit(code=1)
     try:
         _, report = runners[study](ResearchStore(research_dir), data_dir)
     except (ValueError, GexError, OSError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(report)
+
+
+def _forward_step(research_dir: Path, data_dir: Path, config_path: Path) -> None:
+    """``kestrel ix-study forward``: OANDA is reached only when a checkpoint is due."""
+    from kestrel.data import index_cfd
+    from kestrel.ix_backtest import NAS
+    from kestrel.studies import nasdaq_forward as nf
+
+    try:
+        cfg = load_config(config_path)
+        try:
+            auth: str | None = fx.token()
+        except fx.FxError:
+            auth = None
+        with httpx.Client(timeout=60) as http:
+            fetch = None
+            if auth is not None:
+                token = auth
+
+                def fetch(start: datetime, stop: datetime) -> pl.DataFrame:
+                    return index_cfd.fetch(NAS, http, token, stop, start=start)
+
+            report = nf.step(ResearchStore(research_dir), data_dir, cfg, fetch,
+                             datetime.now(UTC))  # fmt: skip
+    except (ValueError, ConfigError, fx.FxError, httpx.HTTPError, OSError) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from None
     typer.echo(report)

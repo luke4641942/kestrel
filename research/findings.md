@@ -1815,6 +1815,19 @@ from 2026-11-16) is the test that's left.
     The gamma rank does not explain where the Nasdaq rule earns; findings 74 and this close
     dealer gamma as an explanation for it. REFUTED; the note rejected (Luke, 2026-12-07).
 
+76. **The Nasdaq rule's forward record starts (2026-12-07, note
+    a-forward-record-of-the-nasdaq-intraday-rule, `kestrel ix-study forward`; no result yet).**
+    Findings 71's rule, unchanged, on NAS100 sessions that opened after the note was frozen
+    (02:24 UTC on 2026-12-07): no trading, and nothing fetched or computed before a checkpoint
+    (docs/rules.md, forward records). Fixed before the first forward session: the first session
+    2026-12-07; the collapse check at session 252 (2027-12-07) against a floor of Sharpe
+    -0.74 (5th percentile of 2,000 one-year paths of findings 71's 2007-2019 daily R, median
+    0.93, which matches that run's Sharpe); the verdict at session 756 (2029-12-07), one trial
+    in the index pool: forward Sharpe above zero and above the always-long control's, and
+    2007-2019 joined with the forward years clearing the luck bar. Expected after publication:
+    a Sharpe near 0.45; at that, three years have about a 10% chance of a significant result,
+    so the record mostly guards against a collapse. None of these numbers moves.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
