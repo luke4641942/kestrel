@@ -18,6 +18,7 @@ import polars as pl
 
 from kestrel.backtest.fx_engine import run_fx
 from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
+from kestrel.backtest.ix_runs import IxRunStore
 from kestrel.backtest.runs import RunStore
 from kestrel.config import Config
 from kestrel.data import fx
@@ -112,7 +113,11 @@ def fx_backtest(
     store.mark_backtested(s.slug, note.version)
 
     pools = every_pool(
-        [*RunStore(data_dir).summaries(), *FxRunStore(data_dir).summaries()],
+        [
+            *RunStore(data_dir).summaries(),
+            *FxRunStore(data_dir).summaries(),
+            *IxRunStore(data_dir).summaries(),
+        ],
         ValidationLog(data_dir).studies(),
     )
     dsr = deflated_sharpe(

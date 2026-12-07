@@ -940,9 +940,17 @@ def create_app(
     @api.get("/validation")
     def get_validation() -> ValidationOut:
         from kestrel.backtest.fx_runs import FxRunStore
+        from kestrel.backtest.ix_runs import IxRunStore
 
         found = studies.studies()
-        pools = every_pool([*runs.summaries(), *FxRunStore(data_dir).summaries()], found)
+        pools = every_pool(
+            [
+                *runs.summaries(),
+                *FxRunStore(data_dir).summaries(),
+                *IxRunStore(data_dir).summaries(),
+            ],
+            found,
+        )
         t = pools["main"]
         return ValidationOut(
             trials=t.count,
@@ -958,9 +966,12 @@ def create_app(
     def list_fx_runs() -> list[FxRunOut]:
         """Saved forex runs, newest first, each deflated against the forex pool."""
         from kestrel.backtest.fx_runs import FxRunStore
+        from kestrel.backtest.ix_runs import IxRunStore
 
         saved = FxRunStore(data_dir).summaries()
-        forex = every_pool([*runs.summaries(), *saved], studies.studies())["forex"]
+        forex = every_pool(
+            [*runs.summaries(), *saved, *IxRunStore(data_dir).summaries()], studies.studies()
+        )["forex"]
         out = []
         for meta in saved:
             m = meta["metrics"]
@@ -981,6 +992,7 @@ def create_app(
         """Every trial in each pool through the first tests and the luck test, then what was
         kept (kestrel.validation.funnel). Read from the records; nothing is run."""
         from kestrel.backtest.fx_runs import FxRunStore
+        from kestrel.backtest.ix_runs import IxRunStore
         from kestrel.validation.funnel import funnel
 
         try:
@@ -988,7 +1000,11 @@ def create_app(
         except DecisionError as e:
             raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, str(e)) from None
         f = funnel(
-            [*runs.summaries(), *FxRunStore(data_dir).summaries()],
+            [
+                *runs.summaries(),
+                *FxRunStore(data_dir).summaries(),
+                *IxRunStore(data_dir).summaries(),
+            ],
             studies.studies(),
             decided,
             data_dir,

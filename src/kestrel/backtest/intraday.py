@@ -260,7 +260,7 @@ def metrics(result: IntradayResult) -> IntradayMetrics:
     for r in rs:
         streak = streak + 1 if r < 0 else 0
         longest = max(longest, streak)
-    daily = _calendar(result)
+    daily = calendar_equity(result)
     peak, peak_day, worst, under = -math.inf, None, 0.0, 0
     for day, eq in daily:
         if eq > peak:
@@ -298,7 +298,7 @@ def metrics(result: IntradayResult) -> IntradayMetrics:
     )
 
 
-def _calendar(result: IntradayResult) -> list[tuple[date, float]]:
+def calendar_equity(result: IntradayResult) -> list[tuple[date, float]]:
     """Equity on every calendar day from the first to the last, carried forward."""
     rows = dict(zip(result.equity["day"].to_list(), result.equity["equity"].to_list(),
                     strict=True))  # fmt: skip

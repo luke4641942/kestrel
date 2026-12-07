@@ -791,6 +791,7 @@ def _month_end_fix_account(data_dir: Path, slug: str, version: int, cfg: Any) ->
     """The month-end fix flow as an A$500 account: saved as a forex run (a trial), its
     control beside it, the note's scorecard, and the neighbours only if (1)-(6) pass."""
     from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
+    from kestrel.backtest.ix_runs import IxRunStore
     from kestrel.backtest.runs import RunStore
     from kestrel.data import fx_hourly, indices
     from kestrel.provenance import code_version
@@ -825,7 +826,8 @@ def _month_end_fix_account(data_dir: Path, slug: str, version: int, cfg: Any) ->
         return acct, ctrl, m, cm, run_id
 
     acct, _control, m, cm, run_id = one(mea.THRESHOLD)
-    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries(),
+                        *IxRunStore(data_dir).summaries()],
                        ValidationLog(data_dir).studies())  # fmt: skip
     dsr = deflated_sharpe(m.sharpe, m.days, m.skew, m.kurtosis, pools["forex"])
     checks = mea.scorecard(m, cm, dsr, acct.by_currency(), len(acct.trades))
@@ -840,7 +842,8 @@ def _month_end_fix_account(data_dir: Path, slug: str, version: int, cfg: Any) ->
                          f"{ncm.sharpe:.2f} ({len(n_acct.trades)} trades; run {nid}): "
                          f"{'pass' if ok else 'FAIL'}")  # fmt: skip
             passed = passed and ok
-        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries(),
+                        *IxRunStore(data_dir).summaries()],
                            ValidationLog(data_dir).studies())  # fmt: skip
     else:
         lines.append("    7. Neighbours not run: (1)-(6) did not all pass")
@@ -888,6 +891,7 @@ def _month_end_fix_wider(data_dir: Path, slug: str, version: int, cfg: Any) -> s
     """The month-end revival on 13 currencies: Part A, the 6 new currencies alone (a study);
     Part B, the 13-currency account (a forex run, one trial) with the note's scorecard."""
     from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
+    from kestrel.backtest.ix_runs import IxRunStore
     from kestrel.backtest.runs import RunStore
     from kestrel.data import fx_hourly, indices
     from kestrel.provenance import code_version
@@ -942,7 +946,8 @@ def _month_end_fix_wider(data_dir: Path, slug: str, version: int, cfg: Any) -> s
 
     acct, _control, m, cm = account(mea.THRESHOLD)
     run_id = save(acct, m, cm, mea.THRESHOLD)
-    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+    pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries(),
+                        *IxRunStore(data_dir).summaries()],
                        ValidationLog(data_dir).studies())  # fmt: skip
     dsr = deflated_sharpe(m.sharpe, m.days, m.skew, m.kurtosis, pools["forex"])
     checks = mea.scorecard(m, cm, dsr, acct.by_currency(), len(acct.trades), mea.WIDER_BREADTH)
@@ -958,7 +963,8 @@ def _month_end_fix_wider(data_dir: Path, slug: str, version: int, cfg: Any) -> s
                          f"{ncm.sharpe:.2f} ({len(n_acct.trades)} trades; run {nid}): "
                          f"{'pass' if ok else 'FAIL'}")  # fmt: skip
             passed = passed and ok
-        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries()],
+        pools = every_pool([*RunStore(data_dir).summaries(), *runs.summaries(),
+                        *IxRunStore(data_dir).summaries()],
                            ValidationLog(data_dir).studies())  # fmt: skip
     else:
         lines.append("    7. Neighbours not run: A and B (1)-(6) did not all pass")
@@ -3284,6 +3290,45 @@ def ingest_external(data_dir: DataDir = Path("data")) -> None:
     except (httpx.HTTPError, external.ExternalError) as e:
         typer.echo(f"external: {e}", err=True)
         raise typer.Exit(code=1) from None
+
+
+@app.command("ix-backtest")
+def ix_backtest_cmd(
+    run: Annotated[
+        str,
+        typer.Argument(
+            help="reproduce (first), verdict, indices, neighbours, random or scorecard."
+        ),
+    ],
+    research_dir: ResearchDir = Path("research"),
+    data_dir: DataDir = Path("data"),
+    config: Annotated[
+        Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
+    ] = Path("kestrel.toml"),
+    seeds: Annotated[int, typer.Option("--seeds", help="Random-direction runs.")] = 200,
+) -> None:
+    """The index CFD note's declared runs (kestrel.ix_backtest), each a trial in the index
+    pool, from the frozen note an-intraday-trend-rule-on-the-nasdaq-before-2020; the
+    reproduction runs first. ``random`` (the test 9 control, not trials) and ``scorecard``
+    (the note's nine tests) read the verdict data. Data before the index holdout only."""
+    from kestrel import ix_backtest as ixb
+    from kestrel.provenance import code_version
+
+    store = ResearchStore(research_dir)
+    try:
+        cfg = load_config(config)
+        if run == "random":
+            _, report = ixb.random_control(store, data_dir, cfg, seeds)
+        elif run == "scorecard":
+            _, report = ixb.scorecard(store, data_dir)
+        else:
+            from dataclasses import asdict as _asdict
+
+            _, report = ixb.run(store, data_dir, cfg, run, code=_asdict(code_version()))
+    except (ConfigError, ValueError, OSError, fx.FxError) as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(code=1) from None
+    typer.echo(report)
 
 
 @app.command("ingest-indices")
