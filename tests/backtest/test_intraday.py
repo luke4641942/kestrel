@@ -226,3 +226,59 @@ def test_random_directions_keep_the_signal_bars_and_follow_the_seed() -> None:
     assert a["stop"].to_list() == s["stop"].to_list()
     flips = {tuple(random_directions(s, k)["direction"].to_list()) for k in range(20)}
     assert len(flips) > 1
+
+
+def test_a_fee_is_charged_on_each_fill_and_counted_as_a_cost() -> None:
+    bars = frame(day_bars(DAY, {time(15, 55): (110.0, 110.0, 110.0, 110.0)}))
+    r = run_intraday(bars, signals(bars, {time(9, 40): 1}), sizing=SIZE, fee=0.001)
+    (t,) = r.trades
+    fees = 0.001 * 10.0 * (100.5 + 109.5)  # 10 units, entry and exit notional
+    assert t.pnl == pytest.approx(10.0 * 9.0 - fees)
+    assert t.spread == pytest.approx(10.0 * 0.5 * 2 + fees)
+    assert r.equity["equity"].to_list() == [pytest.approx(10_000 + 90.0 - fees)]
+
+
+def test_an_entry_below_the_minimum_order_is_skipped_and_counted() -> None:
+    bars = frame(day_bars(DAY))
+    small = Sizing(initial_equity=10.0, risk=0.01, max_leverage=1.0, min_notional=5.0)
+    r = run_intraday(bars, signals(bars, {time(9, 40): 1}, stop=10.0), sizing=small)
+    assert r.trades == []  # 0.01 units x 100.5 = 1.005, under 5
+    assert r.counts["entry skipped: below the minimum order"] == 1
+
+
+def test_flat_by_moves_a_days_exit_earlier_where_the_data_keeps_trading() -> None:
+    bars = frame(day_bars(DAY))  # candles run to 16:55, as crypto's would
+    r = run_intraday(bars, signals(bars, {time(9, 40): 1, time(12, 50): 1}), sizing=SIZE,
+                     flat_by={DAY: time(12, 55)})  # fmt: skip
+    (t,) = r.trades  # the 12:50 signal comes while the first trade is still open
+    assert (t.reason, t.exit_time) == ("close", datetime(2010, 1, 15, 17, 55, tzinfo=UTC))
+    late = run_intraday(bars, signals(bars, {time(12, 55): 1}), sizing=SIZE,
+                        flat_by={DAY: time(12, 55)})  # fmt: skip
+    assert late.trades == []  # its fill (12:55) is at the early exit: skipped
+    assert late.counts["entry skipped: the next candle is missing"] == 1
+
+
+def test_hourly_bars_use_their_own_step() -> None:
+    rows = []
+    t = datetime.combine(DAY, time(9, 30), NEW_YORK)
+    while t.time() <= time(16, 30):
+        p = 110.0 if t.time() == time(15, 30) else 100.0
+        row: dict[str, object] = {"open_time": t.astimezone(UTC), "open": p, "high": p,
+                                  "low": p, "close": p}  # fmt: skip
+        for side, k in (("bid", -SPREAD / 2), ("ask", SPREAD / 2)):
+            for name in ("open", "high", "low", "close"):
+                row[f"{side}_{name}"] = p + k
+        rows.append(row)
+        t += timedelta(hours=1)
+    bars = frame(rows)
+    hour = timedelta(hours=1)
+    sig = pl.DataFrame(
+        {"direction": [1 if b.astimezone(NEW_YORK).time() == time(9, 30) else 0
+                       for b in bars["open_time"]],
+         "stop": [10.0] * bars.height, "trail": [None] * bars.height},
+        schema={"direction": pl.Int8, "stop": pl.Float64, "trail": pl.Float64},
+    )  # fmt: skip
+    r = run_intraday(bars, sig, session=Session(flat_at=time(15, 30)), sizing=SIZE, step=hour)
+    (t,) = r.trades  # the 09:30 bar closes at 10:30, in the window; fills at 10:30's open
+    assert t.entry_time == datetime(2010, 1, 15, 15, 30, tzinfo=UTC)
+    assert (t.reason, t.exit_price) == ("close", 109.5)  # the 15:30 bar's bid open

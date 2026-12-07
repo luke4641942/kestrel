@@ -46,7 +46,7 @@ from kestrel.backtest.intraday import (
     random_directions,
     run_intraday,
 )
-from kestrel.backtest.ix_runs import IxRunStore
+from kestrel.backtest.ix_runs import IxRunStore, intraday_summaries
 from kestrel.backtest.runs import RunStore
 from kestrel.config import Config
 from kestrel.data import index_cfd
@@ -207,7 +207,7 @@ def detail(result: IntradayResult, spec: Spec) -> Detail:
 
 def _all_runs(data_dir: Path | str) -> list[dict[str, Any]]:
     return [*RunStore(data_dir).summaries(), *FxRunStore(data_dir).summaries(),
-            *IxRunStore(data_dir).summaries()]  # fmt: skip
+            *intraday_summaries(data_dir)]  # fmt: skip
 
 
 def _saved(data_dir: Path | str, spec: Spec, version: int) -> dict[str, Any] | None:

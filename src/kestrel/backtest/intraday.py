@@ -27,6 +27,11 @@ distance. The engine owns the clock and the fills:
   ``max_leverage`` x equity (ASIC's retail cap on major indices is 20:1), counted when it
   binds. A trade's R is its profit over its initial risk (units x stop distance).
 - **No financing.** Positions are flat by 15:55 New York, before the 17:00 cut-off.
+- **Other markets (crypto intraday, kestrel.ci_backtest).** ``step`` sets the bar length
+  (5 minutes by default; hourly bars too); ``fee`` is a commission charged on each fill's
+  notional, added to the trade's costs (``spread``) and taken from its P&L; ``flat_by`` moves
+  a day's forced exit earlier (an exchange's early close, where the data keeps trading); and
+  ``Sizing.min_notional`` skips an entry below the exchange's minimum order, counted.
 
 Accounting is in the instrument's currency (USD). Results in R don't depend on it; the
 equity curve is marked at each New York day's end, flat between trades.
@@ -63,6 +68,8 @@ class Sizing:
     risk: float = 0.01
     """Share of equity risked per trade (to the initial stop)."""
     max_leverage: float = 20.0
+    min_notional: float = 0.0
+    """An entry whose notional is below this is skipped and counted (Binance: 5 USDT)."""
 
 
 @dataclass(frozen=True)
@@ -76,9 +83,10 @@ class Trade:
     units: float
     stop_distance: float
     pnl: float
-    """In the instrument's currency, after the spread."""
+    """In the instrument's currency, after the spread (and any fee)."""
     spread: float
-    """Half the spread at each fill, in the instrument's currency."""
+    """The costs paid: half the spread at each fill, plus any fee, in the instrument's
+    currency."""
 
     @property
     def r(self) -> float:
@@ -119,11 +127,16 @@ def run_intraday(
     instrument: str = "",
     session: Session | None = None,
     sizing: Sizing | None = None,
+    *,
+    step: timedelta = STEP,
+    fee: float = 0.0,
+    flat_by: dict[date, time] | None = None,
 ) -> IntradayResult:
     """``bars``: ``open_time`` (UTC) with mid ``open/high/low/close`` and ``bid_*``/``ask_*``.
     ``signals``: one row per bar, in the same order: ``direction`` (+1, -1, 0), ``stop``
     (a price distance, read when a signal is taken) and ``trail`` (a price distance at each
-    close, or null for no trailing on that close)."""
+    close, or null for no trailing on that close). ``fee``: a share of notional charged at
+    each fill. ``flat_by``: days whose forced exit is earlier than ``session.flat_at``."""
     session = session or Session()
     sizing = sizing or Sizing()
     if signals.height != bars.height:
@@ -148,14 +161,20 @@ def run_intraday(
     pos: _Position | None = None
     pending: tuple[int, float] | None = None  # side, stop distance
 
+    flat_by = flat_by or {}
+
+    def flat_time(d: date) -> time:
+        return min(session.flat_at, flat_by.get(d, session.flat_at))
+
     def close(price: float, at: datetime, reason: Reason, half_spread: float) -> None:
         nonlocal pos, equity
         assert pos is not None
-        pnl = pos.side * pos.units * (price - pos.entry_price)
+        fees = fee * pos.units * (pos.entry_price + price)
+        pnl = pos.side * pos.units * (price - pos.entry_price) - fees
         equity += pnl
         trades.append(Trade(pos.side, pos.entry_time, pos.entry_price, at, price, reason,
                             pos.units, pos.stop_distance, pnl,
-                            pos.spread + pos.units * half_spread))  # fmt: skip
+                            pos.spread + pos.units * half_spread + fees))  # fmt: skip
         pos = None
 
     for i, t in enumerate(times):
@@ -170,10 +189,13 @@ def run_intraday(
                 units = sizing.max_leverage * equity / price
                 counts["size capped by leverage"] += 1
             half = (ask_o[i] - bid_o[i]) / 2
-            pos = _Position(side, t, price, units, dist, price - side * dist, price, lt.date(),
-                            units * half)  # fmt: skip
+            if units * price < sizing.min_notional:
+                counts["entry skipped: below the minimum order"] += 1
+            else:
+                pos = _Position(side, t, price, units, dist, price - side * dist, price,
+                                lt.date(), units * half)  # fmt: skip
         # 2. The forced exit, at the open.
-        if pos is not None and (lt.date() != pos.day or lt.time() >= session.flat_at):
+        if pos is not None and (lt.date() != pos.day or lt.time() >= flat_time(lt.date())):
             if lt.date() != pos.day:
                 counts["exit on a later day (a gap in the candles)"] += 1
             price = bid_o[i] if pos.side > 0 else ask_o[i]
@@ -198,20 +220,20 @@ def run_intraday(
                 pos.best = min(pos.best, mid_low[i])
                 if tr is not None:
                     pos.stop = min(pos.stop, pos.best + tr)
-            if last_of_day and (lt + STEP).time() <= session.flat_at:
+            if last_of_day and (lt + step).time() <= flat_time(lt.date()):
                 counts["half-day exit at the last candle's close"] += 1
                 price = bid_c[i] if pos.side > 0 else ask_c[i]
-                close(price, t + STEP, "half-day", (ask_c[i] - bid_c[i]) / 2)
+                close(price, t + step, "half-day", (ask_c[i] - bid_c[i]) / 2)
         # 5. A signal at this close (only when flat, and only inside the entry window).
-        close_time = (lt + STEP).time()
+        close_time = (lt + step).time()
         d = direction[i]
         if pos is None and d and session.entry_from <= close_time <= session.entry_to:
             dist = stop_dist[i]
             ok_next = (
                 i + 1 < len(times)
-                and times[i + 1] == t + STEP
+                and times[i + 1] == t + step
                 and local[i + 1].date() == lt.date()
-                and local[i + 1].time() < session.flat_at
+                and local[i + 1].time() < flat_time(lt.date())
             )
             if dist is None or not math.isfinite(dist) or dist <= 0:
                 counts["signal without a usable stop distance"] += 1

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from kestrel.data import nyse
 
@@ -41,3 +41,22 @@ def test_open_days() -> None:
     assert not nyse.is_open(date(2019, 7, 6))  # a Saturday
     assert sum(nyse.is_open(date(2019, 1, 1) + __import__("datetime").timedelta(days=k))
                for k in range(365)) == 252  # fmt: skip
+
+
+def test_early_closes_2020_to_2025_match_the_exchange() -> None:
+    from kestrel.data.nyse import early_close
+
+    found = sorted(
+        d
+        for y in range(2020, 2026)
+        for d in (date(y, 1, 1) + timedelta(days=k) for k in range(366))
+        if d.year == y and early_close(d)
+    )
+    assert found == [
+        date(2020, 11, 27), date(2020, 12, 24),
+        date(2021, 11, 26),
+        date(2022, 11, 25),
+        date(2023, 7, 3), date(2023, 11, 24),
+        date(2024, 7, 3), date(2024, 11, 29), date(2024, 12, 24),
+        date(2025, 7, 3), date(2025, 11, 28), date(2025, 12, 24),
+    ]  # fmt: skip

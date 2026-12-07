@@ -14,7 +14,10 @@ leave them out. Written from the exchange's rules, not a library:
   (2018-12-05) and Carter (2025-01-09), and Hurricane Sandy (2012-10-29 and 30). Earlier
   one-offs are before the data.
 
-Early closes (13:00) are trading days and not listed here.
+Early closes (13:00) are trading days (``early_close``): the day before Independence Day,
+the day after Thanksgiving and Christmas Eve, each when the exchange is open that day. The
+index CFD data ends its session there by itself; crypto keeps trading, so the crypto
+intraday runs read the time from here.
 """
 
 from __future__ import annotations
@@ -88,3 +91,11 @@ def holidays(year: int) -> set[date]:
 def is_open(d: date) -> bool:
     """A weekday that isn't a full-day closure."""
     return d.weekday() < 5 and d not in holidays(d.year)
+
+
+def early_close(d: date) -> bool:
+    """A 13:00 close: 3 July, the Friday after Thanksgiving, or 24 December, when open."""
+    if not is_open(d):
+        return False
+    thanksgiving = _nth(d.year, 11, 3, 4)
+    return d in {date(d.year, 7, 3), thanksgiving + timedelta(days=1), date(d.year, 12, 24)}

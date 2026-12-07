@@ -18,7 +18,7 @@ import polars as pl
 
 from kestrel.backtest.fx_engine import run_fx
 from kestrel.backtest.fx_runs import FxRunStore, compute_fx_metrics, format_fx_report
-from kestrel.backtest.ix_runs import IxRunStore
+from kestrel.backtest.ix_runs import intraday_summaries
 from kestrel.backtest.runs import RunStore
 from kestrel.config import Config
 from kestrel.data import fx
@@ -116,7 +116,7 @@ def fx_backtest(
         [
             *RunStore(data_dir).summaries(),
             *FxRunStore(data_dir).summaries(),
-            *IxRunStore(data_dir).summaries(),
+            *intraday_summaries(data_dir),
         ],
         ValidationLog(data_dir).studies(),
     )

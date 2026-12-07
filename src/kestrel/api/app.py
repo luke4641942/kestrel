@@ -98,6 +98,7 @@ from kestrel.assistant import AssistantError, ResearchAssistant, chat_record, cr
 from kestrel.backtest.analysis import concentration, start_dates
 from kestrel.backtest.costs import CostModel, Fill, Side
 from kestrel.backtest.engine import HoldoutError
+from kestrel.backtest.ix_runs import crypto_intraday, intraday_summaries
 from kestrel.backtest.metrics import DAYS_PER_YEAR, daily_marks
 from kestrel.backtest.runs import (
     RunRequest,
@@ -940,14 +941,13 @@ def create_app(
     @api.get("/validation")
     def get_validation() -> ValidationOut:
         from kestrel.backtest.fx_runs import FxRunStore
-        from kestrel.backtest.ix_runs import IxRunStore
 
         found = studies.studies()
         pools = every_pool(
             [
                 *runs.summaries(),
                 *FxRunStore(data_dir).summaries(),
-                *IxRunStore(data_dir).summaries(),
+                *intraday_summaries(data_dir),
             ],
             found,
         )
@@ -966,11 +966,10 @@ def create_app(
     def list_fx_runs() -> list[FxRunOut]:
         """Saved forex runs, newest first, each deflated against the forex pool."""
         from kestrel.backtest.fx_runs import FxRunStore
-        from kestrel.backtest.ix_runs import IxRunStore
 
         saved = FxRunStore(data_dir).summaries()
         forex = every_pool(
-            [*runs.summaries(), *saved, *IxRunStore(data_dir).summaries()], studies.studies()
+            [*runs.summaries(), *saved, *intraday_summaries(data_dir)], studies.studies()
         )["forex"]
         out = []
         for meta in saved:
@@ -992,7 +991,6 @@ def create_app(
         """Every trial in each pool through the first tests and the luck test, then what was
         kept (kestrel.validation.funnel). Read from the records; nothing is run."""
         from kestrel.backtest.fx_runs import FxRunStore
-        from kestrel.backtest.ix_runs import IxRunStore
         from kestrel.validation.funnel import funnel
 
         try:
@@ -1003,7 +1001,7 @@ def create_app(
             [
                 *runs.summaries(),
                 *FxRunStore(data_dir).summaries(),
-                *IxRunStore(data_dir).summaries(),
+                *intraday_summaries(data_dir),
             ],
             studies.studies(),
             decided,
@@ -1016,8 +1014,12 @@ def create_app(
         """How the luck bar moved: the trial log after each run or study that logged one."""
         return [
             LuckPointOut(at=d, trials=t.count, luck_bar=t.expected_max_sharpe_annual)
-            for d, t in trial_history(runs.summaries(), studies.studies())
+            for d, t in trial_history(_crypto_runs(), studies.studies())
         ]
+
+    def _crypto_runs() -> list[dict[str, Any]]:
+        """Every crypto trial's run: the daily engine's and the crypto intraday runs."""
+        return [*runs.summaries(), *crypto_intraday(data_dir)]
 
     def _deflated(
         metas: list[dict[str, Any]],
@@ -1027,14 +1029,14 @@ def create_app(
         """Run summaries with each one's Sharpe deflated for every strategy tried in its
         pool (confirmation runs of the exploration experiment are counted apart). A caller
         deflating many lists passes the pools, computed once."""
-        main = trials or trial_set(runs.summaries(), studies.studies())
+        main = trials or trial_set(_crypto_runs(), studies.studies())
         out = []
         for meta in metas:
             m = meta["metrics"]
             t = main
             if pool_of(meta) == "confirmation":
                 if confirming is None:
-                    confirming = trial_set(runs.summaries(), studies.studies(), "confirmation")
+                    confirming = trial_set(_crypto_runs(), studies.studies(), "confirmation")
                 t = confirming
             dsr = (
                 deflated_sharpe(m.get("sharpe"), m["days"], m.get("skew"), m.get("kurtosis"), t)
@@ -1154,7 +1156,8 @@ def create_app(
     def list_research() -> list[ResearchSummary]:
         # Every run and study read once, and both trial pools computed once, for all notes.
         all_runs, found = runs.summaries(), studies.studies()
-        pools = (trial_set(all_runs, found), trial_set(all_runs, found, "confirmation"))
+        counted = [*all_runs, *crypto_intraday(data_dir)]
+        pools = (trial_set(counted, found), trial_set(counted, found, "confirmation"))
         by_slug: dict[str, list[dict[str, Any]]] = {}
         for run in sorted(all_runs, key=lambda r: r["created_at"]):
             slug = (run.get("research") or {}).get("slug")

@@ -4,6 +4,10 @@
 Each is a trial in the index pool: ``market`` is ``"indices"``
 (kestrel.validation.deflated.pool_of), and its metrics carry the daily Sharpe, days, skew
 and kurtosis the deflated Sharpe needs. Saved runs are never edited.
+
+Crypto intraday runs (kestrel.ci_backtest) use the same store with ``market="crypto"``,
+under ``<data>/crypto-intraday/runs/``: trials in the main crypto pool.
+``intraday_summaries`` reads both, for every count of the pools.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from kestrel.atomic import write_atomically
 from kestrel.backtest.intraday import IntradayMetrics, IntradayResult, calendar_equity
 
 MARKET = "indices"
+ROOTS = {"indices": Path("indices") / "runs", "crypto": Path("crypto-intraday") / "runs"}
 
 
 def daily_moments(result: IntradayResult) -> tuple[int, float, float]:
@@ -40,8 +45,9 @@ def daily_moments(result: IntradayResult) -> tuple[int, float, float]:
 
 
 class IxRunStore:
-    def __init__(self, data_dir: Path | str) -> None:
-        self.root = Path(data_dir) / "indices" / "runs"
+    def __init__(self, data_dir: Path | str, market: str = MARKET) -> None:
+        self.market = market
+        self.root = Path(data_dir) / ROOTS[market]
 
     def save(
         self,
@@ -55,6 +61,7 @@ class IxRunStore:
         research: dict[str, Any] | None,
         code: dict[str, Any] | None,
         detail: dict[str, Any] | None = None,
+        interval: str = "5m",
     ) -> str:
         created = datetime.now(UTC)
         run_id = f"{created:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
@@ -68,11 +75,11 @@ class IxRunStore:
         meta = {
             "id": run_id,
             "created_at": created.isoformat(),
-            "market": MARKET,
+            "market": self.market,
             "strategy": strategy,
             "params": params,
             "symbol": result.instrument,
-            "interval": "5m",
+            "interval": interval,
             "start": start,
             "end": end,
             "initial_cash": result.initial_equity,
@@ -98,3 +105,13 @@ class IxRunStore:
         """Every saved index run's metadata, newest first."""
         found = [json.loads(p.read_text()) for p in self.root.glob("*/run.json")]
         return sorted(found, key=lambda r: r["created_at"], reverse=True)
+
+
+def crypto_intraday(data_dir: Path | str) -> list[dict[str, Any]]:
+    """The crypto intraday runs: trials in the main crypto pool."""
+    return IxRunStore(data_dir, "crypto").summaries()
+
+
+def intraday_summaries(data_dir: Path | str) -> list[dict[str, Any]]:
+    """Every saved intraday run, index CFDs and crypto alike (each counts in its own pool)."""
+    return [*IxRunStore(data_dir).summaries(), *crypto_intraday(data_dir)]

@@ -68,8 +68,17 @@ def wilder_atr(high: np.ndarray, low: np.ndarray, close: np.ndarray, n: int) -> 
     return out
 
 
-def signals(bars: pl.DataFrame, breakout: int = BREAKOUT, er: float = ER_THRESHOLD) -> Signals:
-    """The note's signals on one instrument's candles (in time order)."""
+def signals(
+    bars: pl.DataFrame,
+    breakout: int = BREAKOUT,
+    er: float = ER_THRESHOLD,
+    *,
+    step: timedelta = STEP,
+    last: time = LAST,
+) -> Signals:
+    """The note's signals on one instrument's candles (in time order). ``step`` and
+    ``last`` (the session's last bar's open, whose close is the previous close C) default
+    to the Nasdaq note's 5-minute candles; the crypto note also runs hourly bars (15:30)."""
     c = bars["close"].to_numpy()
     h = bars["high"].to_numpy()
     lo = bars["low"].to_numpy()
@@ -84,7 +93,7 @@ def signals(bars: pl.DataFrame, breakout: int = BREAKOUT, er: float = ER_THRESHO
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = np.where(path > 0, move / path, np.nan)
     atr = wilder_atr(h, lo, c, ATR_LENGTH)
-    upper, lower, counts = noise_band(bars["open_time"].to_list(), o, c)
+    upper, lower, counts = noise_band(bars["open_time"].to_list(), o, c, step=step, last=last)
 
     ok = ~np.isnan(sma_prev) & ~np.isnan(high_n) & ~np.isnan(ratio) & ~np.isnan(upper)
     clean = ok & (ratio > er)
@@ -99,7 +108,12 @@ def signals(bars: pl.DataFrame, breakout: int = BREAKOUT, er: float = ER_THRESHO
 
 
 def noise_band(
-    times: list[datetime], opens: np.ndarray, closes: np.ndarray
+    times: list[datetime],
+    opens: np.ndarray,
+    closes: np.ndarray,
+    *,
+    step: timedelta = STEP,
+    last: time = LAST,
 ) -> tuple[np.ndarray, np.ndarray, Counter[str]]:
     """Upper and lower band at each candle's close (NaN outside an eligible session)."""
     n = len(times)
@@ -109,7 +123,7 @@ def noise_band(
     by_day: dict[date, list[int]] = {}
     for i, t in enumerate(times):
         lt = t.astimezone(NEW_YORK)
-        if OPEN <= lt.time() <= LAST:
+        if OPEN <= lt.time() <= last:
             by_day.setdefault(lt.date(), []).append(i)
     history: dict[time, deque[float]] = {}
     prev_close: float | None = None
@@ -120,7 +134,7 @@ def noise_band(
         idx = by_day[day]
         local = {times[i].astimezone(NEW_YORK).time(): i for i in idx}
         first = local.get(OPEN)
-        last = local.get(LAST)
+        final = local.get(last)
         if first is None:
             counts["days without their 09:30 candle (no signal)"] += 1
         elif prev_close is None:
@@ -128,7 +142,7 @@ def noise_band(
         session_open = opens[first] if first is not None else math.nan
         moves: dict[time, float] = {}
         for at, i in local.items():
-            tau = (datetime.combine(day, at) + STEP).time()
+            tau = (datetime.combine(day, at) + step).time()
             if first is not None:
                 moves[tau] = abs(closes[i] / session_open - 1)
             past = history.get(tau)
@@ -145,5 +159,5 @@ def noise_band(
                 lower[i] = base_down * (1 - sigma)
         for tau, m in moves.items():
             history.setdefault(tau, deque(maxlen=BAND_SESSIONS)).append(m)
-        prev_close = float(closes[last]) if last is not None else None
+        prev_close = float(closes[final]) if final is not None else None
     return upper, lower, counts
