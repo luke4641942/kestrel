@@ -3342,6 +3342,10 @@ def ci_backtest_cmd(
         Path, typer.Option("--config", envvar="KESTREL_CONFIG", help="Config file.")
     ] = Path("kestrel.toml"),
     seeds: Annotated[int, typer.Option("--seeds", help="Random-entry runs per main run.")] = 200,
+    note: Annotated[
+        str | None,
+        typer.Option("--note", help="A follow-up note's slug; the default is the first note."),
+    ] = None,
 ) -> None:
     """The crypto intraday note's declared runs (kestrel.ci_backtest), each a trial in the
     crypto pool, from the frozen note the-nasdaq-intraday-trend-rule-on-btc-and-eth.
@@ -3353,14 +3357,15 @@ def ci_backtest_cmd(
     store = ResearchStore(research_dir)
     try:
         cfg = load_config(config)
+        plan = cib.plan_for(note)
         if run == "random":
-            report = cib.random_control(store, data_dir, cfg, seeds)
+            report = cib.random_control(store, data_dir, cfg, seeds, plan)
         elif run == "scorecard":
-            report = cib.scorecard(store, data_dir)
+            report = cib.scorecard(store, data_dir, plan)
         else:
             from dataclasses import asdict as _asdict
 
-            _, report = cib.run(store, data_dir, cfg, run, code=_asdict(code_version()))
+            _, report = cib.run(store, data_dir, cfg, run, code=_asdict(code_version()), plan=plan)
     except (ConfigError, ValueError, OSError) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from None

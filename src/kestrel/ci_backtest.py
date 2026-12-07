@@ -1,7 +1,12 @@
-"""Run the crypto intraday note: ``kestrel ci-backtest``.
+"""Run the crypto intraday notes: ``kestrel ci-backtest [--note SLUG]``.
 
-The runs are the frozen note's (the-nasdaq-intraday-trend-rule-on-btc-and-eth), declared
-before any of them, each a trial in the main crypto pool:
+Each note is a ``Plan`` (its coins, period, runs, windows, control and first candle read),
+fixed from its frozen text. The first note, the-nasdaq-intraday-trend-rule-on-btc-and-eth,
+is the default; its two follow-ups (Luke, 2026-12-07; findings 72) run ETH hourly long-only
+on ETH's unseen 2017-2019 history and SOL hourly long-only on 2020-09 to 2025-10, one run
+each, with test 1 also needing a Sharpe above zero, a corrected random-entry control
+(random trading days) and a confirmation line (tests 1 and 9). The first note's runs,
+declared before any of them, each a trial in the main crypto pool:
 
 - ``main``: BTCUSDT and ETHUSDT, on 5-minute candles and on hourly bars, long only and
   both sides (8 runs), 2020-01-01 to 2025-10-31;
@@ -29,10 +34,12 @@ daily without costs. A fixed share of a coin has that coin's Sharpe, so the comp
 the coin's daily Sharpe (closes at 00:00 UTC, annualised by 365) over the same days; its
 return at that exposure is reported beside it.
 
-Random entries (test 9): for each New York day, as many entries as the rule took that day,
-at random closes of the entry window (long for a long-only run, a coin flip of side for a
-both-sides run), with the bar's own stop and trail; the engine takes one only when flat,
-so a random run can trade a little less (its trade count is reported).
+Random entries (test 9), the first note's: for each New York day, as many entries as the
+rule took that day, at random closes of the entry window (long for a long-only run, a coin
+flip of side for a both-sides run), with the bar's own stop and trail; the engine takes one
+only when flat, so a random run can trade a little less (its trade count is reported). That
+borrows the rule's choice of days (findings 72), so the follow-ups place the rule's total
+number of entries on uniformly random trading days instead (``Plan.random_days``).
 """
 
 from __future__ import annotations
@@ -130,21 +137,91 @@ def neighbours_of(spec: Spec) -> tuple[Spec, ...]:
     )
 
 
+def jan_jul_windows(first_year: int, end: date) -> tuple[tuple[date, date], ...]:
+    """Two-year windows starting each January and July from ``first_year``, ending by
+    ``end``."""
+    out: list[tuple[date, date]] = []
+    y, m = first_year, 1
+    while date(y + 2, m, 1) <= end + timedelta(days=1):
+        out.append((date(y, m, 1), date(y + 2, m, 1)))
+        y, m = (y, 7) if m == 1 else (y + 1, 1)
+    return tuple(out)
+
+
+@dataclass(frozen=True)
+class Plan:
+    """One frozen note's runs, as its text fixes them."""
+
+    note: str
+    coins: tuple[str, ...]
+    start: date
+    end: date
+    main: tuple[Spec, ...]
+    data_from: date
+    """The first 5-minute candle read (the warm-up), so a run reads what it always read."""
+    windows: tuple[tuple[date, date], ...]
+    random_days: bool
+    """Test 9's random entries on random trading days (True) or the rule's own days."""
+    positive_sharpe: bool
+    """Test 1 also needs a Sharpe above zero."""
+    confirmation: bool
+    """Report the note's confirmation line (tests 1 and 9)."""
+
+
+FIRST = Plan(NOTE, COINS, START, END, MAIN, date(2020, 1, 1), jan_jul_windows(2020, END),
+             random_days=False, positive_sharpe=False, confirmation=False)  # fmt: skip
+ETH_EARLY = Plan(
+    "the-intraday-trend-rule-on-eth-hourly-before",
+    ("ETHUSDT",),
+    date(2017, 9, 1),
+    date(2019, 12, 31),
+    (Spec("ETHUSDT", "1h", True),),
+    date(2017, 8, 1),
+    ((date(2017, 9, 1), date(2019, 9, 1)), (date(2018, 1, 1), date(2020, 1, 1))),
+    random_days=True,
+    positive_sharpe=True,
+    confirmation=True,
+)
+SOL = Plan(
+    "the-intraday-trend-rule-on-sol-hourly",
+    ("SOLUSDT",),
+    date(2020, 9, 1),
+    END,
+    (Spec("SOLUSDT", "1h", True),),
+    date(2020, 8, 1),
+    jan_jul_windows(2021, END),
+    random_days=True,
+    positive_sharpe=True,
+    confirmation=True,
+)
+PLANS = {p.note: p for p in (FIRST, ETH_EARLY, SOL)}
+
+
+def plan_for(note: str | None) -> Plan:
+    if note is None:
+        return FIRST
+    if note not in PLANS:
+        raise ValueError(f"no plan for {note!r}; one of {', '.join(PLANS)}")
+    return PLANS[note]
+
+
 # ---------- data ----------
 
 
-def load_candles(data_dir: Path | str, config: Config, symbol: str) -> pl.DataFrame:
-    """5-minute candles from the start to the end, before the crypto holdout only."""
-    if symbol not in COINS:
+def load_candles(data_dir: Path | str, config: Config, symbol: str,
+                 plan: Plan = FIRST) -> pl.DataFrame:  # fmt: skip
+    """5-minute candles from the plan's first to its end, before the crypto holdout only."""
+    if symbol not in plan.coins:
         raise ValueError(f"{symbol} is not one of the note's coins")
     holdout = config.backtest.holdout_start
-    if holdout.date() <= END:
+    if holdout.date() <= plan.end:
         raise ValueError("the run reaches the crypto holdout; research stays before it")
-    after = datetime.combine(END + timedelta(days=1), time(), NEW_YORK).astimezone(UTC)
+    after = datetime.combine(plan.end + timedelta(days=1), time(), NEW_YORK).astimezone(UTC)
     until = min(after, holdout)  # New York's last evening runs past midnight UTC: cut there
+    first = datetime.combine(plan.data_from, time(), UTC)
     frame = ParquetStore(data_dir).read(symbol, Interval.M5)
     return (
-        frame.filter(pl.col("open_time") < until)
+        frame.filter((pl.col("open_time") >= first) & (pl.col("open_time") < until))
         .select("open_time", "open", "high", "low", "close")
         .sort("open_time")
     )
@@ -175,10 +252,10 @@ def with_quotes(bars: pl.DataFrame, half_spread: float) -> pl.DataFrame:
     )
 
 
-def early_exits(bar: str) -> dict[date, time]:
+def early_exits(bar: str, plan: Plan = FIRST) -> dict[date, time]:
     out: dict[date, time] = {}
-    d = START
-    while d <= END:
+    d = plan.start
+    while d <= plan.end:
         if nyse.early_close(d):
             out[d] = EARLY_LAST[bar]
         d += timedelta(days=1)
@@ -193,7 +270,7 @@ class Prepared:
     counts: Counter[str]
 
 
-def prepare(candles: pl.DataFrame, spec: Spec, config: Config) -> Prepared:
+def prepare(candles: pl.DataFrame, spec: Spec, config: Config, plan: Plan = FIRST) -> Prepared:
     counts: Counter[str] = Counter()
     bars = candles
     if spec.bar == "1h":
@@ -206,11 +283,16 @@ def prepare(candles: pl.DataFrame, spec: Spec, config: Config) -> Prepared:
     frame = sig.frame
     if spec.long_only:
         frame = frame.with_columns(pl.col("direction").clip(0, 1).cast(pl.Int8))
+    day = bars["open_time"].dt.convert_time_zone("America/New_York").dt.date()
+    frame = frame.with_columns(  # the warm-up decides nothing: trading starts at the start
+        pl.when(day < plan.start).then(0).otherwise(pl.col("direction")).cast(pl.Int8)
+        .alias("direction")
+    )  # fmt: skip
     return Prepared(bars, frame, counts)
 
 
-def simulate(prep: Prepared, spec: Spec, config: Config,
-             frame: pl.DataFrame | None = None) -> IntradayResult:  # fmt: skip
+def simulate(prep: Prepared, spec: Spec, config: Config, frame: pl.DataFrame | None = None,
+             plan: Plan = FIRST) -> IntradayResult:  # fmt: skip
     result = run_intraday(
         prep.bars,
         prep.frame if frame is None else frame,
@@ -219,22 +301,22 @@ def simulate(prep: Prepared, spec: Spec, config: Config,
         Sizing(CASH, RISK, LEVERAGE, MIN_ORDER),
         step=STEPS[spec.bar],
         fee=float(config.costs.taker_fee_bps) / 10_000,
-        flat_by=early_exits(spec.bar),
+        flat_by=early_exits(spec.bar, plan),
     )
     result.counts.update(prep.counts)
-    result.equity = result.equity.filter(pl.col("day") >= START)
+    result.equity = result.equity.filter(pl.col("day") >= plan.start)
     return result
 
 
 # ---------- the comparison with holding ----------
 
 
-def coin_closes(data_dir: Path | str, symbol: str) -> dict[date, float]:
+def coin_closes(data_dir: Path | str, symbol: str, plan: Plan = FIRST) -> dict[date, float]:
     daily = ParquetStore(data_dir).read(symbol, Interval.D1)
     return {
         t.date(): c
         for t, c in zip(daily["open_time"].to_list(), daily["close"].to_list(), strict=True)
-        if START - timedelta(days=1) <= t.date() <= END
+        if plan.start - timedelta(days=1) <= t.date() <= plan.end
     }
 
 
@@ -246,19 +328,6 @@ def holding_sharpe(closes: dict[date, float], first: date, until: date) -> float
     mean = sum(rets) / len(rets)
     sd = math.sqrt(sum((x - mean) ** 2 for x in rets) / (len(rets) - 1))
     return mean / sd * math.sqrt(365) if sd > 0 else math.nan
-
-
-def windows() -> list[tuple[date, date]]:
-    """Two-year windows starting each January and July that end by the run's end."""
-    out: list[tuple[date, date]] = []
-    y, m = START.year, 1
-    while True:
-        first = date(y, m, 1)
-        until = date(y + 2, m, 1)
-        if until > END + timedelta(days=1):
-            return out
-        out.append((first, until))
-        y, m = (y, 7) if m == 1 else (y + 1, 1)
 
 
 @dataclass(frozen=True)
@@ -290,15 +359,15 @@ class Detail:
         return sum(1 for _, r in self.years.values() if r > 0)
 
 
-def detail(result: IntradayResult, closes: dict[date, float]) -> Detail:
+def detail(result: IntradayResult, closes: dict[date, float], plan: Plan = FIRST) -> Detail:
     trades = result.trades
     equity, held = result.initial_equity, 0.0
     for t in trades:
         hours = (t.exit_time - t.entry_time).total_seconds() / 3600
         held += t.units * t.entry_price / equity * hours
         equity += t.pnl
-    span = (datetime.combine(END + timedelta(days=1), time(), UTC)
-            - datetime.combine(START, time(), UTC)).total_seconds() / 3600  # fmt: skip
+    span = (datetime.combine(plan.end + timedelta(days=1), time(), UTC)
+            - datetime.combine(plan.start, time(), UTC)).total_seconds() / 3600  # fmt: skip
     exposure = held / span
     days = sorted(closes)
     growth = 1.0
@@ -312,14 +381,14 @@ def detail(result: IntradayResult, closes: dict[date, float]) -> Detail:
     costs = sum(t.spread for t in trades)
     gross = sum(t.pnl + t.spread for t in trades)
     cost_r = [t.spread / (t.units * t.stop_distance) for t in trades]
-    end = END + timedelta(days=1)
+    end = plan.end + timedelta(days=1)
     return Detail(
-        holding_sharpe=holding_sharpe(closes, START, end),
+        holding_sharpe=holding_sharpe(closes, plan.start, end),
         exposure=exposure,
         holding_return=growth - 1,
         windows=[
             (str(a), sharpe_between(result, a, b), holding_sharpe(closes, a, b))
-            for a, b in windows()
+            for a, b in plan.windows
         ],
         years=dict(sorted(years.items())),
         break_even=gross / costs if costs > 0 and gross > costs else None,
@@ -342,11 +411,12 @@ def _store(data_dir: Path | str) -> IxRunStore:
     return IxRunStore(data_dir, "crypto")
 
 
-def saved(data_dir: Path | str, spec: Spec, version: int) -> dict[str, Any] | None:
+def saved(data_dir: Path | str, spec: Spec, version: int,
+          plan: Plan = FIRST) -> dict[str, Any] | None:  # fmt: skip
     for r in _store(data_dir).summaries():
         if (
             (r.get("research") or {}).get("version") == version
-            and (r.get("research") or {}).get("slug") == NOTE
+            and (r.get("research") or {}).get("slug") == plan.note
             and r["symbol"] == spec.symbol
             and r["interval"] == spec.bar
             and r["params"] == spec.params
@@ -355,10 +425,10 @@ def saved(data_dir: Path | str, spec: Spec, version: int) -> dict[str, Any] | No
     return None
 
 
-def _gate(store: ResearchStore) -> int:
-    _, note = store.require_testable(NOTE)
+def _gate(store: ResearchStore, plan: Plan = FIRST) -> int:
+    _, note = store.require_testable(plan.note)
     if note.implementation != KEY:
-        raise ValueError(f"{NOTE} names {note.implementation}, not {KEY}")
+        raise ValueError(f"{plan.note} names {note.implementation}, not {KEY}")
     return note.version
 
 
@@ -372,61 +442,72 @@ class Ran:
     dsr: float | None = None
 
 
-def specs_for(data_dir: Path | str, which: str, version: int) -> tuple[Spec, ...]:
+def specs_for(data_dir: Path | str, which: str, version: int,
+              plan: Plan = FIRST) -> tuple[Spec, ...]:  # fmt: skip
     if which == "main":
-        return MAIN
+        return plan.main
     if which != "neighbours":
         raise ValueError(f"no run {which!r}; one of main, neighbours, random, scorecard")
     out: list[Spec] = []
-    for spec in MAIN:
+    for spec in plan.main:
         if not spec.long_only:
             continue
-        found = saved(data_dir, spec, version)
+        found = saved(data_dir, spec, version, plan)
         if found is None:
             raise ValueError("run the main runs first: kestrel ci-backtest main")
-        if passes_test_1(found):
+        if passes_test_1(found, plan):
             out.extend(neighbours_of(spec))
     return tuple(out)
 
 
-def passes_test_1(run: dict[str, Any]) -> bool:
+def passes_test_1(run: dict[str, Any], plan: Plan = FIRST) -> bool:
     sharpe = run["metrics"]["sharpe"]
-    return sharpe is not None and sharpe > run["detail"]["holding_sharpe"]
+    if sharpe is None or (plan.positive_sharpe and sharpe <= 0):
+        return False
+    return bool(sharpe > run["detail"]["holding_sharpe"])
 
 
-def run(store: ResearchStore, data_dir: Path | str, config: Config, which: str,
-        code: dict[str, Any] | None = None) -> tuple[list[Ran], str]:  # fmt: skip
+def run(
+    store: ResearchStore,
+    data_dir: Path | str,
+    config: Config,
+    which: str,
+    code: dict[str, Any] | None = None,
+    plan: Plan = FIRST,
+) -> tuple[list[Ran], str]:
     """One declared group of runs, saved as trials, with its report."""
-    version = _gate(store)
-    specs = specs_for(data_dir, which, version)
+    version = _gate(store, plan)
+    specs = specs_for(data_dir, which, version, plan)
     if not specs:
         return [], "No neighbours to run: no long-only main run passed test 1 (the note's rule)."
     for spec in specs:
-        if saved(data_dir, spec, version) is not None:
+        if saved(data_dir, spec, version, plan) is not None:
             raise ValueError(f"{spec.label} {spec.params} is already saved: the same trial")
     ran: list[Ran] = []
     candles: dict[str, pl.DataFrame] = {}
     for spec in specs:
         if spec.symbol not in candles:
-            candles[spec.symbol] = load_candles(data_dir, config, spec.symbol)
-        result = simulate(prepare(candles[spec.symbol], spec, config), spec, config)
+            candles[spec.symbol] = load_candles(data_dir, config, spec.symbol, plan)
+        result = simulate(prepare(candles[spec.symbol], spec, config, plan), spec, config,
+                          plan=plan)  # fmt: skip
         m = metrics(result)
-        d = detail(result, coin_closes(data_dir, spec.symbol))
+        d = detail(result, coin_closes(data_dir, spec.symbol, plan), plan)
         run_id = _store(data_dir).save(
-            result, m, strategy=KEY, params=spec.params, start=str(START), end=str(END),
-            research={"slug": NOTE, "version": version}, code=code, interval=spec.bar,
+            result, m, strategy=KEY, params=spec.params, start=str(plan.start),
+            end=str(plan.end), research={"slug": plan.note, "version": version}, code=code,
+            interval=spec.bar,
             detail={"run": spec.run, **asdict(d), "windows_passed": d.windows_passed,
                     "years_positive": d.years_positive},
         )  # fmt: skip
         ran.append(Ran(spec, run_id, m, d, result.counts))
-    store.mark_backtested(NOTE, version)
+    store.mark_backtested(plan.note, version)
     pools = every_pool(_all_runs(data_dir), ValidationLog(data_dir).studies())
     for r in ran:
         meta = json.loads((_store(data_dir).root / r.run_id / "run.json").read_text())
         mm = meta["metrics"]
         r.dsr = deflated_sharpe(mm["sharpe"], mm["days"], mm["skew"], mm["kurtosis"],
                                 pools["main"])  # fmt: skip
-    return ran, format_runs(ran, format_pools(pools, "main"))
+    return ran, format_runs(ran, format_pools(pools, "main"), plan)
 
 
 def _r(x: float) -> str:
@@ -437,13 +518,13 @@ def _s(x: float) -> str:
     return "n/a" if math.isnan(x) else f"{x:.2f}"
 
 
-def format_runs(ran: list[Ran], pools_line: str) -> str:
+def format_runs(ran: list[Ran], pools_line: str, plan: Plan = FIRST) -> str:
     lines: list[str] = []
     for r in ran:
         m, d = r.metrics, r.detail
         lines += [
             f"{r.spec.run}: {r.spec.label}, breakout {r.spec.breakout}, ER above "
-            f"{r.spec.er:.2f}, {START} to {END}  (run {r.run_id})",
+            f"{r.spec.er:.2f}, {plan.start} to {plan.end}  (run {r.run_id})",
             f"  Trades {m.trades}, total {_r(m.total_r)}, profit factor {m.profit_factor:.2f}, "
             f"win rate {m.win_rate:.0%}, median trade {_r(m.median_r)}; costs a median "
             f"{d.cost_r:.2f}R a trade",
@@ -473,19 +554,33 @@ def format_runs(ran: list[Ran], pools_line: str) -> str:
 # ---------- the random-entry control (test 9) ----------
 
 
-def random_frame(prep: Prepared, entries: dict[date, int], long_only: bool, seed: int,
-                 eligible: dict[date, list[int]]) -> pl.DataFrame:  # fmt: skip
-    """The day's entry count placed at random entry-window bars, each with its own stop."""
+def random_frame(
+    prep: Prepared,
+    entries: dict[date, int],
+    long_only: bool,
+    seed: int,
+    eligible: dict[date, list[int]],
+    random_days: bool = False,
+) -> pl.DataFrame:
+    """Random entries, each with its own bar's stop: the day's entry count at random
+    entry-window bars of the same day, or (``random_days``) the total count on uniformly
+    random trading days, each at a random entry-window bar."""
     rnd = random.Random(seed)
     direction = np.zeros(prep.frame.height, dtype=np.int8)
-    for day, k in entries.items():
-        bars = eligible.get(day, [])
-        for i in rnd.sample(bars, min(k, len(bars))):
+    if random_days:
+        days = sorted(eligible)
+        for _ in range(sum(entries.values())):
+            i = rnd.choice(eligible[rnd.choice(days)])
             direction[i] = 1 if long_only else rnd.choice((1, -1))
+    else:
+        for day, k in entries.items():
+            bars = eligible.get(day, [])
+            for i in rnd.sample(bars, min(k, len(bars))):
+                direction[i] = 1 if long_only else rnd.choice((1, -1))
     return prep.frame.with_columns(pl.Series("direction", direction, dtype=pl.Int8))
 
 
-def eligible_bars(prep: Prepared, bar: str) -> dict[date, list[int]]:
+def eligible_bars(prep: Prepared, bar: str, plan: Plan = FIRST) -> dict[date, list[int]]:
     """Each NYSE day's bars whose close is in the entry window and that have a stop."""
     session = Session()
     step = STEPS[bar]
@@ -493,7 +588,9 @@ def eligible_bars(prep: Prepared, bar: str) -> dict[date, list[int]]:
     out: dict[date, list[int]] = {}
     for i, t in enumerate(prep.bars["open_time"].to_list()):
         lt = t.astimezone(NEW_YORK)
-        if lt.date() < START or not nyse.is_open(lt.date()) or stops[i] is None:
+        if not plan.start <= lt.date() <= plan.end or not nyse.is_open(lt.date()):
+            continue
+        if stops[i] is None:
             continue
         if session.entry_from <= (lt + step).time() <= session.entry_to:
             out.setdefault(lt.date(), []).append(i)
@@ -505,30 +602,32 @@ def _controls(data_dir: Path | str) -> Path:
 
 
 def random_control(store: ResearchStore, data_dir: Path | str, config: Config,
-                   seeds: int = SEEDS) -> str:  # fmt: skip
+                   seeds: int = SEEDS, plan: Plan = FIRST) -> str:  # fmt: skip
     """``seeds`` random-entry runs for each main run (not trials), saved apart."""
-    version = _gate(store)
+    version = _gate(store, plan)
     lines = []
     candles: dict[str, pl.DataFrame] = {}
-    for spec in MAIN:
-        found = saved(data_dir, spec, version)
+    for spec in plan.main:
+        found = saved(data_dir, spec, version, plan)
         if found is None:
             raise ValueError("run the main runs first: kestrel ci-backtest main")
         if spec.symbol not in candles:
-            candles[spec.symbol] = load_candles(data_dir, config, spec.symbol)
-        prep = prepare(candles[spec.symbol], spec, config)
+            candles[spec.symbol] = load_candles(data_dir, config, spec.symbol, plan)
+        prep = prepare(candles[spec.symbol], spec, config, plan)
         trades = pl.read_parquet(_store(data_dir).root / found["id"] / "trades.parquet")
         entries = Counter(t.astimezone(NEW_YORK).date() for t in trades["entry_time"].to_list())
-        eligible = eligible_bars(prep, spec.bar)
+        eligible = eligible_bars(prep, spec.bar, plan)
         totals, counts = [], []
         for k in range(seeds):
-            frame = random_frame(prep, dict(entries), spec.long_only, k, eligible)
-            result = simulate(prep, spec, config, frame)
+            frame = random_frame(prep, dict(entries), spec.long_only, k, eligible,
+                                 plan.random_days)  # fmt: skip
+            result = simulate(prep, spec, config, frame, plan)
             totals.append(result.total_r)
             counts.append(len(result.trades))
-        target = _controls(data_dir) / f"{NOTE}-{spec.slug}-random.json"
+        target = _controls(data_dir) / f"{plan.note}-{spec.slug}-random.json"
         target.parent.mkdir(parents=True, exist_ok=True)
-        doc = {"note": NOTE, "run": found["id"], "seeds": seeds, "total_r": totals,
+        doc = {"note": plan.note, "run": found["id"], "seeds": seeds, "total_r": totals,
+               "random_days": plan.random_days,
                "trades": counts, "measured_at": datetime.now(UTC).isoformat()}  # fmt: skip
         text = json.dumps(doc, indent=2)
 
@@ -556,9 +655,9 @@ class Check:
     detail: str
 
 
-def scorecard_of(data_dir: Path | str, spec: Spec, version: int,
-                 pools: Any) -> tuple[list[Check], str]:  # fmt: skip
-    found = saved(data_dir, spec, version)
+def scorecard_of(data_dir: Path | str, spec: Spec, version: int, pools: Any,
+                 plan: Plan = FIRST) -> tuple[list[Check], str]:  # fmt: skip
+    found = saved(data_dir, spec, version, plan)
     if found is None:
         raise ValueError("run the main runs first: kestrel ci-backtest main")
     m, d = found["metrics"], found["detail"]
@@ -567,7 +666,8 @@ def scorecard_of(data_dir: Path | str, spec: Spec, version: int,
     wins, total = d["windows_passed"], len(d["windows"])
     years = len(d["years"])
     checks = [
-        Check("1. Sharpe above holding at the same exposure", passes_test_1(found),
+        Check("1. Sharpe above " + ("zero and " if plan.positive_sharpe else "")
+              + "holding at the same exposure", passes_test_1(found, plan),
               f"{_s(sharpe)} vs {_s(d['holding_sharpe'])}"),
         Check("2. Deflated Sharpe at least 95% (crypto pool)", dsr is not None and dsr >= 0.95,
               "n/a" if dsr is None else f"{dsr:.0%} ({pools['main'].count} trials)"),
@@ -584,17 +684,17 @@ def scorecard_of(data_dir: Path | str, spec: Spec, version: int,
     if not spec.long_only:
         checks.append(Check("8. All four neighbours pass test 1", None,
                             "declared for long-only runs only"))  # fmt: skip
-    elif not passes_test_1(found):
+    elif not passes_test_1(found, plan):
         checks.append(Check("8. All four neighbours pass test 1", False,
                             "not run: the run itself fails test 1"))  # fmt: skip
     else:
-        near = [saved(data_dir, n, version) for n in neighbours_of(spec)]
+        near = [saved(data_dir, n, version, plan) for n in neighbours_of(spec)]
         if any(n is None for n in near):
             checks.append(Check("8. All four neighbours pass test 1", None, "not run yet"))
         else:
-            ok = [passes_test_1(n) for n in near if n is not None]
+            ok = [passes_test_1(n, plan) for n in near if n is not None]
             checks.append(Check("8. All four neighbours pass test 1", all(ok), f"{sum(ok)} of 4"))
-    target = _controls(data_dir) / f"{NOTE}-{spec.slug}-random.json"
+    target = _controls(data_dir) / f"{plan.note}-{spec.slug}-random.json"
     if not target.exists():
         checks.append(Check("9. Total R above 95% of 200 random-entry runs", None, "not run yet"))
     else:
@@ -611,15 +711,19 @@ def scorecard_of(data_dir: Path | str, spec: Spec, version: int,
         word = "FAIL"
     lines = [f"{spec.label} (run {found['id']}): {word}"]
     lines += [f"  {mark[c.passed]:4}  {c.name}: {c.detail}" for c in checks]
+    if plan.confirmation and checks[0].passed is not None and checks[-1].passed is not None:
+        confirms = bool(checks[0].passed and checks[-1].passed)
+        lines.append("  Confirmation (tests 1 and 9; information, never a pass): "
+                     + ("CONFIRMS" if confirms else "DOES NOT CONFIRM"))  # fmt: skip
     return checks, "\n".join(lines)
 
 
-def scorecard(store: ResearchStore, data_dir: Path | str) -> str:
-    version = _gate(store)
+def scorecard(store: ResearchStore, data_dir: Path | str, plan: Plan = FIRST) -> str:
+    version = _gate(store, plan)
     pools = every_pool(_all_runs(data_dir), ValidationLog(data_dir).studies())
-    parts = [f"Scorecard: {NOTE} v{version}", ""]
-    for spec in MAIN:
-        _, text = scorecard_of(data_dir, spec, version, pools)
+    parts = [f"Scorecard: {plan.note} v{version}", ""]
+    for spec in plan.main:
+        _, text = scorecard_of(data_dir, spec, version, pools, plan)
         parts += [text, ""]
     parts.append(format_pools(pools, "main"))
     return "\n".join(parts)

@@ -145,6 +145,8 @@ export function Backtests({ jobs, onJobStarted }: { jobs: Job[]; onJobStarted: (
 
       <SignalStudies />
 
+      <IntradayRuns market={market === "crypto" ? "crypto" : undefined} />
+
       <Section title="Runs" description="Every saved run, including runs started from the CLI. Click a heading to sort; select a run to see it below.">
         <Panel>
           {list.length === 0 ? (
@@ -158,8 +160,6 @@ export function Backtests({ jobs, onJobStarted }: { jobs: Job[]; onJobStarted: (
       </Section>
 
       {current && <RunView key={current.id} id={current.id} />}
-
-      <IntradayRuns market={market === "crypto" ? "crypto" : undefined} />
 
       {market === "all" && <ForexRuns />}
     </>

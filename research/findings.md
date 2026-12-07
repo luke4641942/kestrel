@@ -1696,6 +1696,74 @@ from 2026-11-16) is the test that's left.
     Russell) half holds: the Nasdaq leads, but the S&P 500 is worst. Failure mode: *too weak
     to tell*. The note's rule says FAIL; the status waits for Luke.
 
+72. **The Nasdaq intraday rule on BTC and ETH: FAIL on all 8 runs; 5 minutes is eaten by costs,
+    ETH hourly comes closest (2026-12-07, note the-nasdaq-intraday-trend-rule-on-btc-and-eth,
+    `kestrel ci-backtest`; 8 trials, crypto pool luck bar Sharpe 2.31 from 968; 983 across
+    pools).** Findings 71's rule, unchanged, on Binance spot 2020-01 to 2025-10 in the New York
+    session (NYSE days), at its own 5 minutes and on hourly bars built at :30; long only (spot)
+    and both sides (hypothetical shorting); 17 bp a round trip; notional capped at 1x equity.
+    The cost gate, measured before the note froze, said 5 minutes costs 0.31R (BTC) and 0.25R
+    (ETH) a trade, more than the Nasdaq's whole gross edge (0.19R); hourly 0.10R and 0.08R.
+
+    | Run | Trades | Total R | PF | Sharpe vs holding | Windows | Max DD |
+    |---|---|---|---|---|---|---|
+    | BTC 5m long | 394 | +32.6R | 0.98 | 0.00 vs 1.07 | 2 of 8 | -23.3% |
+    | ETH 5m long | 390 | +26.8R | 1.02 | 0.10 vs 1.12 | 2 of 8 | -27.1% |
+    | BTC 1h long | 146 | +4.6R | 1.11 | 0.20 vs 1.07 | 3 of 8 | -7.2% |
+    | **ETH 1h long** | 142 | **+27.6R** | **2.02** | **1.06 vs 1.12** | 5 of 8 | -5.2% |
+    | BTC 5m both | 790 | -62.9R | 0.77 | -0.99 vs 1.07 | 2 of 8 | -55.3% |
+    | ETH 5m both | 768 | -9.8R | 0.91 | -0.35 vs 1.12 | 2 of 8 | -43.1% |
+    | BTC 1h both | 268 | +1.3R | 1.00 | 0.04 vs 1.07 | 3 of 8 | -12.2% |
+    | ETH 1h both | 248 | +21.4R | 1.33 | 0.63 vs 1.12 | 2 of 8 | -10.5% |
+
+    No run beats holding at the same exposure (test 1), so no neighbours ran; every deflated
+    Sharpe is 0%. At 5 minutes the cost gate held: long-only ends near flat in money (BTC's R
+    is positive only because the 1x cap shrinks its narrow-stop winners below 1% risk), both
+    sides lose. ETH hourly long-only is the one shape: +0.19R a trade, t 2.55 alone, -5.2%
+    drawdown; but the best of 8 (about 1 in 25), BTC hourly made nothing, and it trails
+    holding ETH. The ETF-years prediction is mixed (ETH hourly stronger a year from 2024, BTC
+    5m weaker).
+
+    **A flaw in the note's own control (test 9).** The note placed each day's random entries on
+    the days the rule itself traded. The rule trades only on days that break out, so a random
+    long early on such a day buys a move the rule only detected later: the control borrows the
+    rule's day choice and beats it (ETH hourly long: random median +53.6R against the rule's
+    +27.6R; BTC 5m long +133.2R against +32.6R). Test 9 is recorded as run (FAIL, 0 of 200 on
+    every long-only run) and says nothing either way. On the both-sides runs only the side
+    is random, which cancels the day choice: ETH hourly's sides beat 193 of 200 (+21.4R
+    against a median of -6.3R), the one clean positive. The two follow-up notes run the same day (ETH hourly on its unseen 2017-2019
+    history; SOL hourly; findings 73) place random entries on random trading days instead.
+
+    Failure modes: 5 minutes *edge eaten by costs* (as the gate said); hourly *below holding at
+    the same exposure*, ETH hourly long-only also *too weak to tell*. The note's rule says FAIL;
+    the status waits for Luke. The Nasdaq note (findings 71) is unaffected: a different market.
+
+73. **ETH hourly does not confirm: -5.0R on its unseen 2017-2019, and the same rule on SOL
+    makes +0.8R (2026-12-07, notes the-intraday-trend-rule-on-eth-hourly-before and
+    the-intraday-trend-rule-on-sol-hourly, `kestrel ci-backtest --note`; 1 trial each, crypto
+    pool 970, luck bar Sharpe 2.31; 985 across pools).** The two follow-ups to findings 72's
+    best run (ETH hourly long-only, +27.6R on 2020-2025, the best of 8), frozen before the ETH
+    5-minute candles for 2017-08 to 2019-12 were downloaded (248,407 candles; 18 gaps over 5
+    minutes, the longest 33.6 hours, reported and left as they are). Rule, engine and costs
+    unchanged; test 1 also needs a Sharpe above zero; random entries on random trading days
+    (findings 72's correction).
+
+    | Run | Trades | Total R | PF | Sharpe vs holding | Random entries beaten | Confirmation |
+    |---|---|---|---|---|---|---|
+    | ETH 1h long, 2017-09 to 2019-12 | 35 | -5.0R | 0.44 | -1.12 vs 0.04 | 73 of 200 | does not confirm |
+    | SOL 1h long, 2020-09 to 2025-10 | 97 | +0.8R | 1.02 | 0.05 vs 1.19 | 175 of 200 | does not confirm |
+
+    Both FAIL test 1, so no neighbours ran. ETH lost in each of 2017, 2018 and 2019 (the
+    prediction was weaker but positive); SOL made nothing, against holding SOL's Sharpe of
+    1.19 (the prediction was at least ETH's +0.19R a trade; it made +0.01R). The corrected
+    control behaves as a control should: random entries on random days lose a little (median
+    -3.6R on ETH, -5.5R on SOL), where findings 72's same-day control made +53.6R on ETH,
+    which confirms that control's flaw. Read together with findings 72: in crypto the rule's
+    one promising run did not hold on unseen history or on an unseen coin, so ETH hourly's
+    +27.6R looks like the best of 8 rather than an edge. Failure mode for the crypto family:
+    *failed out of sample* (ETH hourly) and *edge eaten by costs* (5 minutes). The notes'
+    rule says FAIL; their status waits for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1832,6 +1900,8 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); rejected, dropped (Luke) |
 | Study: a network ensemble's doubt and trend-vol-target's weeks (deep ensemble, numpy) | BTC, ETH, SOL 1d, days the rule held the coin, 2019-12 to 2025-10 | High-doubt weeks +0.62% [-0.78%, +1.96%] (wrong sign, all 3 coins); doubt t -0.00 beyond volatility; doubt vs own error +0.025, forecast skill -0.016 | KILL (findings 70); note rejected (Luke) |
 | Intraday trend rule on index CFDs (a viewer's, 5-minute) | NAS100 2007-2019 (unseen); 2020-24 reproduced | +252.7R, PF 1.26, Sharpe 0.93 vs always-long 0.47; 11 of 12 windows; beats 200 of 200 random directions; deflated 74%, drawdown -51.4%. Dow +150R, Russell +57R, S&P 500 -27R | FAIL 2 of 9 (findings 71); awaiting Luke |
+| The same rule on BTC and ETH, 5-minute and hourly (Binance spot, New York session) | BTC, ETH 2020-01 to 2025-10; long only and both sides | 5m eaten by costs (0.25-0.31R a trade); none beats holding at the same exposure; ETH 1h long +27.6R, PF 2.02, Sharpe 1.06 vs 1.12 (best of 8); test 9's control flawed (borrows the rule's days); ETH 1h direction beats 193 of 200 random sides | FAIL, all 8 (findings 72); awaiting Luke |
+| Follow-ups: ETH hourly long-only on its unseen 2017-19; SOL hourly long-only | ETH 2017-09 to 2019-12; SOL 2020-09 to 2025-10 | ETH -5.0R over 35 trades (Sharpe -1.12); SOL +0.8R over 97 (0.05 vs holding 1.19); random entries on random days lose (median -3.6R, -5.5R) | FAIL, do not confirm (findings 73); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
