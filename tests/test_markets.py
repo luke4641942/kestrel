@@ -127,3 +127,17 @@ def test_the_api_labels_markets_and_serves_forex_runs(tmp_path: Path) -> None:
     assert run["deflated_trials"] == 1
     assert run["research"] == {"slug": "a-forex-note", "version": 1}
     assert "sharpe" in run["metrics"]
+
+
+def test_a_crypto_intraday_note_is_crypto_but_runs_through_its_own_command(tmp_path: Path) -> None:
+    import pytest
+
+    from kestrel.research import ResearchError, run_target
+
+    store = ResearchStore(tmp_path)
+    slug = store.create("A crypto intraday note").slug
+    store.edit(slug, 1, dict.fromkeys(SECTIONS, "x"), "ci:intraday-trend")
+    store.freeze(slug, 1)
+    with pytest.raises(ResearchError, match="kestrel ci-backtest"):
+        run_target(store, "ci:intraday-trend", slug)
+    assert asset_class("ci:intraday-trend") == "crypto"

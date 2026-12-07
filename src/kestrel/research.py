@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from kestrel.atomic import write_atomically
+from kestrel.crypto_intraday import CI_STRATEGIES
 from kestrel.fx_strategy import FX_STRATEGIES
 from kestrel.ix_strategy import IX_STRATEGIES
 from kestrel.strategy import STRATEGIES
@@ -166,6 +167,7 @@ class ResearchStore:
             **STUDIES,
             **FX_STRATEGIES,
             **IX_STRATEGIES,
+            **CI_STRATEGIES,
         }:
             raise ResearchError(f"unknown implementation {implementation!r}")
         note.sections.update(sections)
@@ -406,6 +408,11 @@ def run_target(
         if note.implementation in IX_STRATEGIES:
             raise ResearchError(
                 f"{research} trades index CFDs: run it with {IX_STRATEGIES[note.implementation]}"
+            )
+        if note.implementation in CI_STRATEGIES:
+            raise ResearchError(
+                f"{research} trades crypto intraday: run it with "
+                f"{CI_STRATEGIES[note.implementation]}"
             )
         return note.implementation, (s.slug, note.version)
     if strategy not in STRATEGIES:
