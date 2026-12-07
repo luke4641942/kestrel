@@ -376,6 +376,9 @@ STUDIES = {
     # Does a network ensemble's doubt flag trend-vol-target's bad weeks (Luke, 2026-12-06):
     # drafted before its code exists, so the note can freeze.
     "study:ensemble-doubt": "kestrel doubt-study",
+    # Dealer gamma and the Nasdaq intraday rule (Luke, 2026-12-07): the rule's saved trades split
+    # by the previous day's S&P 500 dealer gamma; index CFDs. Drafted before its code exists.
+    "study:dealer-gamma": "kestrel ix-study gamma",
     # From the direction deep research (Luke, 2026-12-03): drafted before their code exists.
     "study:beta-continuation": "kestrel direction-study beta-continuation",
     "study:min-orders": "kestrel min-order-study",
