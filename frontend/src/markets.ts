@@ -1,7 +1,7 @@
 // Which market a page shows (Luke, 2026-11-23): crypto, forex, index CFDs (2026-12-07) or, parked, futures. Kept
 // out of components so it can be tested directly. The market of a decision, note or run
 // comes from the API (`asset_class`, read from the implementation's key).
-import type { Decision, FxRun, ResearchSummary, Validation } from "./api";
+import type { Decision, FxRun, IntradayRun, ResearchSummary, Validation } from "./api";
 import { FAMILIES, familyOf, type Family } from "./researchView";
 
 export type AssetClass = "crypto" | "forex" | "indices" | "futures";
@@ -165,5 +165,37 @@ export function fxRunRow(run: FxRun): {
     gross: `${m.average_gross.toFixed(2)}x`,
     financing: `${m.financing >= 0 ? "+" : ""}${m.financing.toFixed(0)} ${run.account_currency}`,
     windows: `${m.windows_positive} of ${m.windows}`,
+  };
+}
+
+/** An intraday run's row (index CFDs or crypto): R, money and the run's own benchmark. */
+export function intradayRunRow(run: IntradayRun): {
+  instrument: string;
+  sides: string;
+  period: string;
+  trades: string;
+  totalR: string;
+  profitFactor: string;
+  sharpe: string;
+  benchmark: string;
+  deflated: string;
+  drawdown: string;
+} {
+  const m = run.metrics;
+  const num = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? "–" : x.toFixed(2));
+  const crypto = run.market === "crypto";
+  const bench = crypto ? run.detail.holding_sharpe : run.detail.control_sharpe;
+  const sides = "long_only" in run.params ? (run.params.long_only ? "long only" : "both sides") : "both sides";
+  return {
+    instrument: `${run.symbol} ${run.interval}`,
+    sides,
+    period: `${run.start} to ${run.end}`,
+    trades: String(m.trades),
+    totalR: `${m.total_r > 0 ? "+" : ""}${m.total_r.toFixed(1)}R`,
+    profitFactor: num(m.profit_factor),
+    sharpe: num(m.sharpe),
+    benchmark: `${num(bench)} ${crypto ? "holding" : "always long"}`,
+    deflated: run.deflated_sharpe === null ? "–" : `${(run.deflated_sharpe * 100).toFixed(0)}%`,
+    drawdown: `${(m.max_drawdown * 100).toFixed(1)}%`,
   };
 }

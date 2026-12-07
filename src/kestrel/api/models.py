@@ -1193,6 +1193,27 @@ class FxRunOut(BaseModel):
     asset_class: str = "forex"
 
 
+class IntradayRunOut(BaseModel):
+    """A saved intraday run (kestrel.backtest.ix_runs): index CFDs (kestrel ix-backtest) or
+    crypto (kestrel ci-backtest), deflated against its own pool."""
+
+    id: str
+    created_at: datetime
+    market: str
+    strategy: str
+    symbol: str
+    interval: str
+    start: str
+    end: str
+    initial_cash: float
+    research: dict[str, Any] | None = None
+    params: dict[str, float] = Field(default_factory=dict)
+    metrics: dict[str, Any]
+    detail: dict[str, Any] = Field(default_factory=dict)
+    deflated_sharpe: float | None = None
+    deflated_trials: int = 0
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str

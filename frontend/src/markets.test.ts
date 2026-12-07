@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Decision, FxRun, ResearchSummary, Validation } from "./api";
-import { LABEL, MARKETS, POOL, cellText, classOf, fxRunRow, inMarket, marketGrid, marketNotice, poolBar, poolLine } from "./markets";
+import type { Decision, FxRun, IntradayRun, ResearchSummary, Validation } from "./api";
+import { LABEL, MARKETS, POOL, cellText, classOf, fxRunRow, inMarket, intradayRunRow, marketGrid, marketNotice, poolBar, poolLine } from "./markets";
 
 const decision = (strategy: string, d: Decision["decision"], asset_class?: string): Decision => ({
   strategy,
@@ -123,5 +123,55 @@ describe("markets", () => {
       windows: "5 of 8",
     });
     expect(fxRunRow({ ...run, metrics: { ...run.metrics, wiped_out: true } }).ret).toBe("wiped out");
+  });
+});
+
+describe("intradayRunRow", () => {
+  const base: IntradayRun = {
+    id: "r",
+    created_at: "2026-12-07T00:00:00Z",
+    market: "crypto",
+    strategy: "ci:intraday-trend",
+    symbol: "ETHUSDT",
+    interval: "1h",
+    start: "2020-01-01",
+    end: "2025-10-31",
+    initial_cash: 330,
+    research: { slug: "n", version: 1 },
+    params: { breakout: 8, er: 0.4, long_only: 1 },
+    metrics: { trades: 142, total_r: 27.61, profit_factor: 2.02, sharpe: 1.06, max_drawdown: -0.052, final_equity: 434 },
+    detail: { holding_sharpe: 1.12, run: "main" },
+    deflated_sharpe: 0.001,
+    deflated_trials: 968,
+  };
+
+  it("shows a crypto run against holding", () => {
+    expect(intradayRunRow(base)).toEqual({
+      instrument: "ETHUSDT 1h",
+      sides: "long only",
+      period: "2020-01-01 to 2025-10-31",
+      trades: "142",
+      totalR: "+27.6R",
+      profitFactor: "2.02",
+      sharpe: "1.06",
+      benchmark: "1.12 holding",
+      deflated: "0%",
+      drawdown: "-5.2%",
+    });
+  });
+
+  it("shows an index run against always long, and a missing Sharpe as a dash", () => {
+    const ix: IntradayRun = {
+      ...base,
+      market: "indices",
+      symbol: "NAS100_USD",
+      interval: "5m",
+      params: { breakout: 8, er: 0.4 },
+      metrics: { ...base.metrics, sharpe: null, total_r: -3 },
+      detail: { control_sharpe: 0.47 },
+      deflated_sharpe: null,
+    };
+    const r = intradayRunRow(ix);
+    expect([r.sides, r.sharpe, r.benchmark, r.totalR, r.deflated]).toEqual(["both sides", "–", "0.47 always long", "-3.0R", "–"]);
   });
 });

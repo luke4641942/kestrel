@@ -289,6 +289,34 @@ export interface FxRun {
   asset_class: string;
 }
 
+/** A saved intraday run (GET /intraday-runs): index CFDs (kestrel ix-backtest) or crypto
+ * (kestrel ci-backtest), deflated against its own pool. */
+export interface IntradayRun {
+  id: string;
+  created_at: string;
+  market: string;
+  strategy: string;
+  symbol: string;
+  interval: string;
+  start: string;
+  end: string;
+  initial_cash: number;
+  research: { slug: string; version: number } | null;
+  params: Record<string, number>;
+  metrics: {
+    trades: number;
+    total_r: number;
+    profit_factor: number | null;
+    sharpe: number | null;
+    max_drawdown: number;
+    final_equity: number;
+  };
+  /** Index runs carry the always-long control's Sharpe; crypto runs holding's. */
+  detail: { control_sharpe?: number; holding_sharpe?: number; run?: string };
+  deflated_sharpe: number | null;
+  deflated_trials: number;
+}
+
 /** One trial pool through the funnel (GET /funnel; kestrel.validation.funnel). */
 export interface PoolFunnel {
   pool: "main" | "confirmation" | "forex" | "indices";
@@ -957,6 +985,7 @@ export const api = {
   funnel: () => request<Funnel>("/funnel"),
   decisions: () => request<Decision[]>("/decisions"),
   fxRuns: () => request<FxRun[]>("/fx-runs"),
+  intradayRuns: () => request<IntradayRun[]>("/intraday-runs"),
   paper: () => request<PaperSummary[]>("/paper"),
   paperTotal: () => request<PaperTotal>("/paper-total"),
   paperAccount: (name: string) => request<PaperDetail>(`/paper/${enc(name)}`),

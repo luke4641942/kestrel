@@ -52,6 +52,7 @@ from kestrel.api.models import (
     IndicatorLines,
     IndicatorOut,
     IngestRequest,
+    IntradayRunOut,
     JobOut,
     LessonOut,
     LuckPointOut,
@@ -982,6 +983,32 @@ def create_app(
             out.append(
                 FxRunOut.model_validate(
                     {**meta, "deflated_sharpe": dsr, "deflated_trials": forex.count}
+                )
+            )
+        return out
+
+    @api.get("/intraday-runs")
+    def list_intraday_runs() -> list[IntradayRunOut]:
+        """Saved intraday runs (index CFDs and crypto), newest first, each deflated against
+        its own pool."""
+        from kestrel.backtest.fx_runs import FxRunStore
+
+        saved = sorted(intraday_summaries(data_dir), key=lambda r: r["created_at"], reverse=True)
+        pools = every_pool(
+            [*runs.summaries(), *FxRunStore(data_dir).summaries(), *saved], studies.studies()
+        )
+        out = []
+        for meta in saved:
+            m = meta["metrics"]
+            pool = pools[pool_of(meta)]
+            dsr = (
+                deflated_sharpe(m.get("sharpe"), m["days"], m.get("skew"), m.get("kurtosis"), pool)
+                if counts_as_trial(meta)
+                else None
+            )
+            out.append(
+                IntradayRunOut.model_validate(
+                    {**meta, "deflated_sharpe": dsr, "deflated_trials": pool.count}
                 )
             )
         return out

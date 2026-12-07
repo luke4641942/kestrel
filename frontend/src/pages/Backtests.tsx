@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ForexRuns } from "../components/ForexRuns";
+import { IntradayRuns } from "../components/IntradayRuns";
 import { useMarket } from "../market";
 import { api, type Dataset, type Job, type Metrics, type RunDetail, type RunSummary, type Scorecard } from "../api";
 import { EquityChart } from "../components/EquityChart";
@@ -92,6 +93,18 @@ export function Backtests({ jobs, onJobStarted }: { jobs: Job[]; onJobStarted: (
   const current = list.find((r) => r.id === selected) ?? list[0];
   const { market } = useMarket();
 
+  if (market === "indices") {
+    return (
+      <>
+        <PageHeader
+          title="Backtests"
+          subtitle="Index CFD strategies run through the intraday engine: New York session, bid and ask fills, flat by the close."
+        />
+        <IntradayRuns market="indices" />
+      </>
+    );
+  }
+
   if (market === "forex" || market === "futures") {
     return (
       <>
@@ -145,6 +158,8 @@ export function Backtests({ jobs, onJobStarted }: { jobs: Job[]; onJobStarted: (
       </Section>
 
       {current && <RunView key={current.id} id={current.id} />}
+
+      <IntradayRuns market={market === "crypto" ? "crypto" : undefined} />
 
       {market === "all" && <ForexRuns />}
     </>

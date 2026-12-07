@@ -158,3 +158,25 @@ def test_windows_start_each_january_and_july_and_end_by_the_end() -> None:
     assert w[-1] == (date(2023, 7, 1), date(2025, 7, 1))
     assert len(w) == 8
     assert all(b.year - a.year == 2 for a, b in w)
+
+
+def test_the_dashboard_lists_intraday_runs_in_their_pools(
+    world: tuple[ResearchStore, Path],
+) -> None:
+    from fastapi.testclient import TestClient
+
+    from kestrel.api.app import create_app
+
+    store, data = world
+    cib.run(store, data, config(), "main")
+    client = TestClient(
+        create_app(
+            data, static_dir=None, research_dir=store.root.parent, config_path=REPO / "kestrel.toml"
+        )
+    )
+    runs = client.get("/api/intraday-runs").json()
+    assert len(runs) == 8
+    assert {r["market"] for r in runs} == {"crypto"}
+    assert {r["deflated_trials"] for r in runs} == {8}
+    assert all("holding_sharpe" in r["detail"] for r in runs)
+    assert client.get("/api/validation").json()["pools"]["main"] == 8
