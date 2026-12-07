@@ -120,6 +120,11 @@ def test_the_runs_stay_before_the_index_holdout(world: tuple[ResearchStore, Path
     late = replace(ixb.VERDICT, end=date(2025, 1, 2))
     with pytest.raises(ValueError, match="holdout"):
         ixb.load_bars(data, config(), late)
+    last_day = replace(ixb.VERDICT, end=date(2024, 12, 31))  # the last research day is fine
+    assert ixb.load_bars(data, config(), last_day).height > 0
+    on_holdout = replace(ixb.VERDICT, end=date(2025, 1, 1))
+    with pytest.raises(ValueError, match="holdout"):
+        ixb.load_bars(data, config(), on_holdout)
     outside = replace(ixb.VERDICT, instrument="GER30_EUR")
     with pytest.raises(ValueError, match="fixed index universe"):
         ixb.load_bars(data, config(), outside)

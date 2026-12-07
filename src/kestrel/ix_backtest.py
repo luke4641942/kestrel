@@ -108,11 +108,12 @@ def load_bars(data_dir: Path | str, config: Config, spec: Spec) -> pl.DataFrame:
     frame = index_cfd.load(data_dir, spec.instrument, config.indices.holdout_start)
     first = datetime.combine(spec.start - WARMUP, datetime.min.time(), NEW_YORK)
     after = datetime.combine(spec.end + timedelta(days=1), datetime.min.time(), NEW_YORK)
-    if after.astimezone(UTC) > config.indices.holdout_start:
+    holdout = config.indices.holdout_start
+    if spec.end >= holdout.date():
         raise ValueError("the run reaches the index holdout; research stays before it")
+    until = min(after.astimezone(UTC), holdout)
     return frame.filter(
-        (pl.col("open_time") >= first.astimezone(UTC))
-        & (pl.col("open_time") < after.astimezone(UTC))
+        (pl.col("open_time") >= first.astimezone(UTC)) & (pl.col("open_time") < until)
     ).sort("open_time")
 
 
