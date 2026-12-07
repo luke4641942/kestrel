@@ -1665,6 +1665,37 @@ from 2026-11-16) is the test that's left.
     data/studies/ensemble-doubt.json. The note's rule says reject it: rejected (Luke,
     2026-12-06).
 
+71. **A published intraday trend rule holds on 13 unseen years of the Nasdaq but FAILS 2 of 9:
+    luck and drawdown (2026-12-07, note an-intraday-trend-rule-on-the-nasdaq-before-2020,
+    `kestrel ix-backtest`; P7's first note; 9 trials, index pool luck bar Sharpe 0.77; 975 across
+    pools).** A viewer's rule (5-minute breakout with a rising average, efficiency ratio and the
+    noise band; 2x ATR stop, 3.5x ATR trail, flat at 15:55), its settings from a 3,750-setting
+    search on 2020-25, run on OANDA CFD bid/ask. Reproduction (seen, 2020-24): +171.2R, 834
+    trades, PF 1.48, 5 of 5 years: the published shape. Verdict, NAS100 2007-2019 (unseen):
+
+    | Test (all needed) | Result | |
+    |---|---|---|
+    | 1. Sharpe above 0 and the always-long control | 0.93 vs 0.47 | Pass |
+    | 2. Deflated Sharpe at least 95% | 74% (9 trials) | **Fail** |
+    | 3. 2-year windows | 11 of 12 | Pass |
+    | 4. Years positive (9 of 13) | 10 of 13 | Pass |
+    | 5. Break-even spread 2x | 3.1x | Pass |
+    | 6. Trades | 2,070 | Pass |
+    | 7. Drawdown within -50% | -51.4% | **Fail** |
+    | 8. Neighbours pass test 1 | 4 of 4 (+228R to +288R) | Pass |
+    | 9. Beats 95% of 200 random directions | 200 of 200 (best +139.5R) | Pass |
+
+    +252.7R, PF 1.26, about +19R a year against +34R in 2020-24: weaker, as a rule picked on
+    recent years usually is, but present, a plateau, and no coin flip came near it. It fails
+    the two tests a thin edge fails: luck, and a drawdown from its tails (without its best 5%
+    of trades -284R; 2013 -43.6R; 1,432 days without a high). At 1% risk the 2012-13 run
+    compounds to -51.4%; a smaller risk is a new note version, never a rescue of this one.
+    Other indices (reported): Dow +149.7R (Sharpe 0.57 vs control 0.51), Russell +56.6R (0.22
+    vs 0.36), S&P 500 -26.9R (its feed misses more candles: 2017 has 166 of 257 full
+    sessions). The prediction (strongest where institutions trade most, weakest on the
+    Russell) half holds: the Nasdaq leads, but the S&P 500 is worst. Failure mode: *too weak
+    to tell*. The note's rule says FAIL; the status waits for Luke.
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
@@ -1800,6 +1831,7 @@ Deflated Sharpes in this table are as of each test's date. The luck bar has rise
 | Month-end fix flow as an A$500 account (3/7 of equity a trade, one hour) | 7 USD pairs, 2007-04 to 2022-12 | Sharpe 0.53 vs 0.03 for the month-end dollar short; +10.7%, drawdown -5.6%; 7 of 7 two-year windows; deflated 71% | FAIL (findings 68), luck only; watch, then rejected and dropped after findings 69 (Luke) |
 | Revival: the month-end fix flow on 13 currencies (+NOK, SEK, SGD, ZAR, MXN, TRY) | 13 USD pairs, 2007-04 to 2022-12 | The 6 new alone: slope -0.0006 (t -0.23), net -6.7 bps a trade; 13-currency account Sharpe -0.27, deflated 0% | FAIL (findings 69); rejected, dropped (Luke) |
 | Study: a network ensemble's doubt and trend-vol-target's weeks (deep ensemble, numpy) | BTC, ETH, SOL 1d, days the rule held the coin, 2019-12 to 2025-10 | High-doubt weeks +0.62% [-0.78%, +1.96%] (wrong sign, all 3 coins); doubt t -0.00 beyond volatility; doubt vs own error +0.025, forecast skill -0.016 | KILL (findings 70); note rejected (Luke) |
+| Intraday trend rule on index CFDs (a viewer's, 5-minute) | NAS100 2007-2019 (unseen); 2020-24 reproduced | +252.7R, PF 1.26, Sharpe 0.93 vs always-long 0.47; 11 of 12 windows; beats 200 of 200 random directions; deflated 74%, drawdown -51.4%. Dow +150R, Russell +57R, S&P 500 -27R | FAIL 2 of 9 (findings 71); awaiting Luke |
 | Study: shorting the Monitoring Tag (hypothetical, perps) | 38 shortable of 97 tagged coins, 13 announcements, 2023-07 to 2025-07 | 30-day short at 2x: +9.5% an announcement (P 86.5%); tagged spot -6.2% vs volume-matched control (P 89.6%); 9 of 38 liquidated; day 0 already -12% | KILL, narrowly (findings 43); rejected (Luke) |
 | BTC regime rule fully in, window by window (information) | ETH, SOL 1d | Out-of-sample Sharpe 0.51 (ETH, same as the full rule) and 1.44 (SOL, against 1.55); beats holding in 3 of 7 and 4 of 6 windows; SOL's extra return from one window | No decision; forward test (brf-eth, brf-sol) continues (findings 44) |
 | Study: crowded shorts and squeezes | 137 coins with perps, 1d, 2021-12 to 2025-10 | 360 events on 301 dates: squeezes 1.64x as common as matched coins (pass), but net excess -1.57% an event [-3.67%, +0.70%] and mean net -1.84% | KILL: predicts squeezes but doesn't pay (findings 45); rejected (Luke) |
