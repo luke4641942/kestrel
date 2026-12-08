@@ -574,3 +574,12 @@ decision = "drop"
 decided = 2026-12-05
 reason = "Dropped (Luke, 2026-12-05), after its one revival failed; earlier the same day kept on watch, its note having failed only luck. Both notes rejected. The study (findings 67) found the effect (fix-hour slope after 2015 -0.0121, t -2.06; +3.7 bps net a trade, interval [+0.2, +7.0]). As an A$500 account (findings 68, 2007-04 to 2022-12): Sharpe 0.53 against 0.03 for selling the dollar into the same month-end fixes, so the edge is the flow, not the dollar's drift; 7 of 7 two-year windows positive, break-even spread 2.6x, drawdown -5.6%, 6 of 7 currencies profitable; fails the deflated Sharpe (71%, forex pool of 3). Too weak to tell, and low reward by construction (one hour a month: +0.65% a year). Its one revival (note the-month-end-hedge-flow-on-13-currencies, findings 69) added NOK, SEK, SGD, ZAR, MXN and TRY and FAILED: on the 6 alone, data no rule had read, the fix-hour slope was -0.0006 (t -0.23) and net -6.7 bps a trade; the 13-currency account had Sharpe -0.27. So the 7-currency result is G10-specific or luck, and this mode's revival is spent. The 2023+ hourly data is unread. Independent of everything held (monthly correlation +0.01 with trend-vol-target on BTC)."
 evidence = ["do-month-end-hedge-flows-move-currencies-into", "trading-the-month-end-hedge-flow-into-the-4pm", "the-month-end-hedge-flow-on-13-currencies"]
+
+[[decision]]
+strategy = "ix:intraday-trend"
+name = "Intraday trend rule on the Nasdaq (a viewer's published backtest)"
+market = "NAS100 CFD, 5m, New York session"
+decision = "watch"
+decided = 2026-12-09
+reason = "Watch (Luke, 2026-12-09); its note stays open, its FAIL stands. On 2007-2019, years the published search never read: +252.7R, Sharpe 0.93 against 0.47 for always-long, 11 of 12 two-year windows, 10 of 13 years positive, break-even spread 3.1x, 4 of 4 neighbours, and 200 of 200 random directions beaten (best +139.5R). FAILS 2 of 9: luck (deflated 74%, index pool of 9 trials, bar 0.77; 975 across pools) and drawdown (-51.4% at 1% risk, the 2012-13 losing run, 1,432 days without a high). Failure mode: too weak to tell, which only more data addresses: the forward record (note a-forward-record-of-the-nasdaq-intraday-rule) is that data; collapse check 2027-12-07, verdict 2029-12-07. No index trading before a pass (docs/rules.md); a lower-risk version would be a new note version with its runs counted (findings 71, 76)."
+evidence = ["an-intraday-trend-rule-on-the-nasdaq-before-2020", "a-forward-record-of-the-nasdaq-intraday-rule"]

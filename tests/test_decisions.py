@@ -76,6 +76,14 @@ def test_a_shorting_study_that_passed_is_needs_shorting(tmp_path: Path) -> None:
     ]
 
 
+def test_an_index_strategy_can_be_decided(tmp_path: Path) -> None:
+    # The ix: registry counts: an index CFD strategy is never "unknown".
+    found = load_decisions(write(tmp_path, entry("ix:intraday-trend", "watch")))
+    assert [(d.strategy, d.decision) for d in found] == [("ix:intraday-trend", "watch")]
+    with pytest.raises(DecisionError, match="no strategy or study 'ix:magic'"):
+        load_decisions(write(tmp_path, entry("ix:magic", "watch")))
+
+
 @pytest.mark.parametrize(
     ("text", "message"),
     [

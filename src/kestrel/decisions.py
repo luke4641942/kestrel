@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from kestrel.fx_strategy import FX_STRATEGIES
+from kestrel.ix_strategy import IX_STRATEGIES
 from kestrel.research import STUDIES
 from kestrel.strategy import STRATEGIES
 
@@ -35,7 +36,8 @@ class DecisionError(ValueError):
 @dataclass(frozen=True)
 class Decision:
     strategy: str
-    """Key in kestrel.strategy.STRATEGIES, or a study's (kestrel.research.STUDIES)."""
+    """Key in kestrel.strategy.STRATEGIES, a study's (kestrel.research.STUDIES), or a forex
+    (``fx:``) or index CFD (``ix:``) strategy's."""
     name: str
     market: str
     decision: Choice
@@ -83,7 +85,7 @@ def _parse(entry: Any, n: int) -> Decision:
         raise DecisionError(f"{where}: missing {', '.join(sorted(missing))}")
     if unknown:
         raise DecisionError(f"{where}: unknown key(s) {', '.join(sorted(unknown))}")
-    if entry["strategy"] not in {**STRATEGIES, **STUDIES, **FX_STRATEGIES}:
+    if entry["strategy"] not in {**STRATEGIES, **STUDIES, **FX_STRATEGIES, **IX_STRATEGIES}:
         raise DecisionError(f"{where}: no strategy or study {entry['strategy']!r}")
     if entry["decision"] == "needs-shorting" and entry["strategy"] not in STUDIES:
         raise DecisionError(f"{where}: needs-shorting is for a hypothetical shorting study")

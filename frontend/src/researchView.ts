@@ -85,7 +85,7 @@ export const FAMILIES: Family[] = [
     key: "intraday",
     name: "Minute-chart methods",
     what: "Setups on 1-5 minute bars, where costs are a large share of every trade.",
-    strategies: ["order-flow", "choch-fvg"],
+    strategies: ["order-flow", "choch-fvg", "ix:intraday-trend"],
   },
   {
     key: "signals",
