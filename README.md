@@ -115,20 +115,7 @@ live progress, logs and cancellation.
 
 ## Architecture
 
-```
-            ┌──────────────────────────┐
-            │  React dashboard (Vite)  │   frontend/
-            └────────────┬─────────────┘
-                         │ HTTP/JSON (OpenAPI at /api/docs)
-            ┌────────────▼─────────────┐
-            │  FastAPI + JobManager    │   kestrel.api   (thin adapter, no logic)
-            └────────────┬─────────────┘
-                         │ plain function calls
-┌────────────────────────▼──────────────────────────────────────────────┐
-│ Engine: data, backtest, validation, strategies, studies, execution    │
-│ never imports the API, so the CLI, scripts and tests use it directly  │
-└───────────────────────────────────────────────────────────────────────┘
-```
+![Kestrel architecture: the dashboard, CLI and scheduler all reach one engine; strategies output target weights, and an ExecutionVenue interface hides whether the simulator, Binance's testnet or a live exchange is behind it](docs/architecture.png)
 
 The engine has no idea a web server exists. The API is a thin adapter over it and
 the dashboard only talks to the API, so each layer can be tested and replaced on
