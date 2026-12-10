@@ -1,0 +1,53 @@
+Does GARCH(1,1) forecast crypto volatility better than trend-vol-target's 30-day window? 
+
+BTCUSDT: 2017-08-18 to 2025-10-31, 2997 returns
+  latest GARCH: alpha 0.087, beta 0.878, persistence 0.965, long-run vol 70% a year
+  30-day horizon, 2237 forecasts (2019-08-18 to 2025-10-01):
+    rolling  QLIKE 0.5010   mean log(forecast/realised) +0.008
+    ewma     QLIKE 0.4148   mean log(forecast/realised) +0.047
+    garch    QLIKE 0.3316   mean log(forecast/realised) +0.610
+    garch vs rolling: difference -0.1694, DM t -1.70
+    ewma vs rolling: difference -0.0862, DM t -3.37
+    garch vs ewma: difference -0.0832, DM t -1.05
+  7-day horizon, 2260 forecasts (2019-08-18 to 2025-10-24):
+    rolling  QLIKE 0.6856   mean log(forecast/realised) +0.277
+    ewma     QLIKE 0.6155   mean log(forecast/realised) +0.317
+    garch    QLIKE 0.5417   mean log(forecast/realised) +0.739
+    garch vs rolling: difference -0.1439, DM t -2.14
+    ewma vs rolling: difference -0.0701, DM t -3.02
+    garch vs ewma: difference -0.0738, DM t -1.45
+
+ETHUSDT: 2017-08-18 to 2025-10-31, 2997 returns
+  latest GARCH: alpha 0.067, beta 0.912, persistence 0.980, long-run vol 90% a year
+  30-day horizon, 2237 forecasts (2019-08-18 to 2025-10-01):
+    rolling  QLIKE 0.3783   mean log(forecast/realised) -0.007
+    ewma     QLIKE 0.3094   mean log(forecast/realised) +0.027
+    garch    QLIKE 0.2839   mean log(forecast/realised) +0.472
+    garch vs rolling: difference -0.0944, DM t -1.78
+    ewma vs rolling: difference -0.0689, DM t -2.97
+    garch vs ewma: difference -0.0256, DM t -0.68
+  7-day horizon, 2260 forecasts (2019-08-18 to 2025-10-24):
+    rolling  QLIKE 0.5723   mean log(forecast/realised) +0.264
+    ewma     QLIKE 0.5262   mean log(forecast/realised) +0.299
+    garch    QLIKE 0.5029   mean log(forecast/realised) +0.629
+    garch vs rolling: difference -0.0694, DM t -1.94
+    ewma vs rolling: difference -0.0461, DM t -2.44
+    garch vs ewma: difference -0.0233, DM t -0.96
+
+SOLUSDT: 2020-08-12 to 2025-10-31, 1907 returns
+  latest GARCH: alpha 0.118, beta 0.846, persistence 0.964, long-run vol 120% a year
+  30-day horizon, 1147 forecasts (2022-08-12 to 2025-10-01):
+    rolling  QLIKE 0.5856   mean log(forecast/realised) -0.004
+    ewma     QLIKE 0.4801   mean log(forecast/realised) +0.029
+    garch    QLIKE 0.3437   mean log(forecast/realised) +0.749
+    garch vs rolling: difference -0.2419, DM t -0.90
+    ewma vs rolling: difference -0.1055, DM t -1.72
+    garch vs ewma: difference -0.1365, DM t -0.64
+  7-day horizon, 1170 forecasts (2022-08-12 to 2025-10-24):
+    rolling  QLIKE 0.6456   mean log(forecast/realised) +0.222
+    ewma     QLIKE 0.5425   mean log(forecast/realised) +0.256
+    garch    QLIKE 0.4761   mean log(forecast/realised) +0.772
+    garch vs rolling: difference -0.1695, DM t -1.04
+    ewma vs rolling: difference -0.1030, DM t -2.25
+    garch vs ewma: difference -0.0665, DM t -0.56
+

@@ -132,10 +132,14 @@ def main() -> None:
             )
             for k, v in cand.items():
                 bias = float(np.mean(np.log(v[ok] / target[ok])))
-                print(f"    {k:8s} QLIKE {loss[k].mean():.4f}   mean log(forecast/realised) {bias:+.3f}")
+                print(
+                    f"    {k:8s} QLIKE {loss[k].mean():.4f}"
+                    f"   mean log(forecast/realised) {bias:+.3f}"
+                )
             for a, b in [("garch", "rolling"), ("ewma", "rolling"), ("garch", "ewma")]:
                 t_stat = vol.newey_west_t(loss[a] - loss[b], h - 1)
-                print(f"    {a} vs {b}: difference {np.mean(loss[a] - loss[b]):+.4f}, DM t {t_stat:+.2f}")
+                diff = float(np.mean(loss[a] - loss[b]))
+                print(f"    {a} vs {b}: difference {diff:+.4f}, DM t {t_stat:+.2f}")
         print()
 
 

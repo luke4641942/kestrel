@@ -104,5 +104,5 @@ def test_newey_west_t() -> None:
     # Overlapping sums of iid noise are autocorrelated: plain SE overstates t, NW corrects it.
     overlapped = np.convolve(rng.standard_normal(5030) + 0.02, np.ones(30), mode="valid")
     assert abs(vol.newey_west_t(overlapped, 29)) < abs(vol.newey_west_t(overlapped, 0))
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least two"):
         vol.newey_west_t(np.array([1.0]), 1)

@@ -107,7 +107,8 @@ def nelder_mead(
                 best = simplex[0]
                 simplex = [best] + [best + 0.5 * (x - best) for x in simplex[1:]]
                 values = [values[0]] + [f(x) for x in simplex[1:]]
-    return simplex[int(np.argmin(values))]
+    winner: np.ndarray = simplex[int(np.argmin(values))]
+    return winner
 
 
 def fit_garch(r: np.ndarray, start: Garch | None = None) -> Garch:
@@ -123,9 +124,7 @@ def fit_garch(r: np.ndarray, start: Garch | None = None) -> Garch:
     else:
         rest = max(1.0 - start.persistence, 1e-6)
         x0 = np.array([math.log(start.alpha / rest), math.log(start.beta / rest)])
-    best = nelder_mead(
-        lambda x: _negative_log_likelihood(_from_free(x, variance), r, variance), x0
-    )
+    best = nelder_mead(lambda x: _negative_log_likelihood(_from_free(x, variance), r, variance), x0)
     return _from_free(best, variance)
 
 
@@ -178,7 +177,8 @@ def qlike(realised: np.ndarray, forecast: np.ndarray) -> np.ndarray:
     proxy for the true variance (Patton 2011), and punishes under-forecasting more, which is
     the costly error for a strategy that sizes by volatility."""
     ratio = realised / forecast
-    return ratio - np.log(ratio) - 1.0
+    loss: np.ndarray = ratio - np.log(ratio) - 1.0
+    return loss
 
 
 def newey_west_t(d: np.ndarray, lags: int) -> float:

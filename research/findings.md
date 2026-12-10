@@ -1828,6 +1828,31 @@ from 2026-11-16) is the test that's left.
     a Sharpe near 0.45; at that, three years have about a 10% chance of a significant result,
     so the record mostly guards against a collapse. None of these numbers moves.
 
+77. **GARCH(1,1) and EWMA forecast volatility better than the 30-day window on every coin,
+    but not clearly enough to earn a note (2026-12-10, research/volatility/compare.py,
+    `kestrel.volatility`; forecasts only, no trials).** Luke's request, from a video's list of
+    trading maths. The rule was committed (45f9b7a) before the run: GARCH earns a note only if
+    its 30-day QLIKE beats the rolling window's on all three coins with a Diebold-Mariano t
+    below -2 on each (EWMA instead if it ties GARCH). Each forecaster is made at the close from
+    returns up to then; GARCH is refitted monthly on all returns before it; every window ends
+    before the holdout. 30-day horizon, QLIKE (lower is better) and DM t against rolling:
+
+    | Coin (forecasts) | Rolling 30 days | EWMA 0.94 | GARCH(1,1) | GARCH vs rolling | EWMA vs rolling | GARCH vs EWMA |
+    |---|---|---|---|---|---|---|
+    | BTC (2,237, 2019-08 to 2025-10) | 0.501 | 0.415 | 0.332 | t -1.70 | t -3.37 | t -1.05 |
+    | ETH (2,237, 2019-08 to 2025-10) | 0.378 | 0.309 | 0.284 | t -1.78 | t -2.97 | t -0.68 |
+    | SOL (1,147, 2022-08 to 2025-10) | 0.586 | 0.480 | 0.344 | t -0.90 | t -1.72 | t -0.56 |
+
+    Neither clears the rule: GARCH's t is above -2 on all three coins, EWMA's on SOL. The
+    30-day window stays; no note. Every point estimate favours the alternatives, so this is
+    *too weak to tell*, not "no". At 7 days the picture is the same (GARCH t -2.14, -1.94,
+    -1.04). Two cautions for any later note: GARCH reverts to the long-run variance of its
+    whole expanding sample (BTC 70%, ETH 90%, SOL 120% a year), so after 2022 it forecast
+    above what came (mean log of forecast over realised variance +0.47 to +0.75, against
+    about 0 for rolling), and sizing by it would mostly mean holding less, which the
+    exposure-matched test sees through; and QLIKE punishes under-forecasting more, which
+    rewards that lean. Fitted parameters are typical (persistence 0.96-0.98).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
