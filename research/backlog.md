@@ -48,6 +48,7 @@ Ruled out by the record, so not worth a note now:
 | BTC's regime turning volatile before ETH's | Only 11 such moments on daily regimes 2021-25: too few. Revisit with hourly regimes for more events | Yes |
 | Forward market-structure data | Binance's live liquidation and order-book streams recorded from now on, untouched by construction; needs an always-on machine (parked) | Data first |
 | Funding momentum | Findings 14 found crowded (high-funding) coins did better than uncrowded ones, the opposite of the idea tested; findings 45-46 agree from the short side. As money the crowded fifth still lost 53% alone, so only as a picker inside a regime rule, and altcoin pickers have failed (findings 20) | Signal yes |
+| A published index model with an out-of-sample record | Findings 78: the video reviewing a futures scalper says one of his other models held up on unseen data. If its rule and test are published: a note for the index pool, reproducing the published number first (2020-24), judged on 2005-2019. Not if it needs traded volume (the CFD data has none) | Index CFDs (P7) |
 
 Tested since the last review (see findings.md): the altcoin portfolio on the BTC regime
 (findings 20, dropped), the delisting exit rule (findings 11, a safety rule), news tone

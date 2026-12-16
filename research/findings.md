@@ -1853,6 +1853,37 @@ from 2026-11-16) is the test that's left.
     exposure-matched test sees through; and QLIKE punishes under-forecasting more, which
     rewards that lean. Fitted parameters are typical (persistence 0.96-0.98).
 
+78. **Outside evidence: a published test of a well-known futures scalper's livestream finds no
+    edge in his taught rule, his live trades as a rule, or order-flow triggers on the Nasdaq
+    (2026-12-16, a YouTube review; read, not run here; no trials).** Information only, from the
+    video's own numbers (Nasdaq futures, about 2020-01 to 2026-11; whether costs are in is not
+    stated):
+
+    | Rule tested in the video | Trades | Result | Robustness |
+    |---|---|---|---|
+    | As taught: break of the prior day's value area, pullback to a low-volume node, strong candle; stop behind the pullback, 2.5R target | 1,925 | +7.5R (about 0.004R a trade) | 72 variants; 2 of 72 pass the video's significance test. +49R since the livestream (June 2025), a run luck gives about 3% of the time; after it 3 of 4 variants made money, before it most lost |
+    | His live trades as a rule: first 30 minutes break outside the value area, buy the breakout bar's high, 2R target, stop to break even at 1R | over 2,000 | -130R to -170R | All 72 variants lost; roughly flat since the livestream |
+    | Order flow, aggressor: a 30-lot or larger market order in the trend's direction at the level (tick data, 09:00-11:00 New York, 2024-01 to 2026-11) | 1,027 | -200R | 19 of 20 random directions did better; the plain-candle version on the same days +27R |
+    | Order flow, absorption: a large order against the trade and price does not move | 517 | -59R | 108 variants (size 20-40, stops, targets, distances): best +3R, none significant |
+
+    What it means here. (1) Order flow fails on a second market with real exchange prints,
+    matching our record: order-flow Model 2 had no edge before costs on ETH and SOL 5m
+    (findings table, dropped 2026-11-16) and absorbed taker buying was too weak to tell twice
+    (findings 55). That a coin beat it 19 times in 20 is not a lead: trading it backwards,
+    chosen after the result, is a setting picked on the outcome. (2) Value-area and
+    low-volume-node rules can't be built faithfully here: the OANDA index CFD candles carry no
+    traded volume, so a volume profile would need paid futures data. (3) Disclosure: Nasdaq
+    2020 to 2026-11 has now also been read by value-area, opening-breakout and order-flow
+    rules, so for any rule of those shapes those years are seen (docs/rules.md already
+    counts them seen for intraday trend rules); 2005-2019 is still unread by them. (4) A
+    contrast, not a test: the video's live copy (fixed 2R target, out at break even after
+    1R) lost on the Nasdaq over years where findings 71's rule (no target, an ATR trail)
+    made +171R. Entries differ, so it proves nothing, but it fits findings 71: that rule
+    lives on its tail (without its best 5% of trades, -284R), which a fixed target cuts off.
+    (5) The video says one of the trader's other models held up on data it had never seen;
+    if that is published with its rule, it may meet the entry bar for an index note judged
+    on 2005-2019 (research/backlog.md).
+
 ## The holdout year (2025-11 to 2026-10)
 
 Reserved on 2026-10-31, before any research, and read once on 2026-11-14 for the two watched
