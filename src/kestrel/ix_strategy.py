@@ -16,4 +16,7 @@ IX_STRATEGIES: dict[str, str] = {
     # The intraday trend rule from a viewer's published backtest (Luke, 2026-12-07; note
     # an-intraday-trend-rule-on-the-nasdaq-before-2020): drafted before its code exists.
     "ix:intraday-trend": "kestrel ix-backtest intraday-trend",
+    # A value-area rule from a published livestream test (Luke, 2026-12-16; note
+    # a-value-area-pullback-rule-on-the-nasdaq-before-2020): drafted before its code exists.
+    "ix:value-area": "kestrel ix-backtest value-area",
 }
